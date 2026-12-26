@@ -22,19 +22,26 @@
   <div class="row">
     <button id="start-rounds" data-needs-device disabled>Rounds</button>
     <button id="free" data-needs-device disabled>Golpe libre</button>
-    <button id="reaction" data-needs-device disabled>Reacción (30 s)</button>
+    <button id="reaction" data-needs-device disabled>Reflejos (30 s)</button>
     <button id="stop" data-needs-device disabled>Detener</button>
   </div>
+  <label class="level">Nivel de reflejos
+    <select id="level">
+      <option value="easy">Fácil</option><option value="medium">Medio</option><option value="hard">Difícil</option>
+    </select>
+  </label>
   <div class="stats">
     <div><b id="total">0</b>golpes</div>
     <div><b id="rate">0</b>por minuto</div>
-    <div><b id="reaction-time">–</b>reacción (ms)</div>
+    <div><b id="on-time">–</b>a tiempo</div>
   </div>
   <div id="ring" class="ring"><div id="message" class="ring-message"></div></div>
   <section id="summary" class="summary" hidden></section>
   <div class="row"><button id="reset">Reiniciar conteo</button></div>
   <details>
-    <summary>Laboratorio de luces</summary>
+    <summary>Laboratorio y calibración</summary>
+    <div class="row"><button id="calibrate" data-needs-device disabled>Calibrar (no golpees)</button></div>
+    <pre id="calibration" class="log"></pre>
     <div class="row">
       <button id="lab-light-mode" data-needs-device disabled>Modo luces</button>
       <button id="lab-free-mode" data-needs-device disabled>Modo libre</button>

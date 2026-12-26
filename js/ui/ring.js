@@ -14,13 +14,13 @@ export function createRing(container) {
   }
 
   return {
-    flash(zone) {
+    flash(zone, style = 'hit') {
       const element = elements.get(zone);
-      element.classList.add('hit');
-      setTimeout(() => element.classList.remove('hit'), 180);
+      element.classList.add(style);
+      setTimeout(() => element.classList.remove(style), 250);
     },
-    target(zone) {
-      elements.forEach((element, z) => element.classList.toggle('target', z === zone));
+    targets(zones) {
+      elements.forEach((element, z) => element.classList.toggle('target', zones.includes(z)));
     },
     counts(byZone) {
       elements.forEach((element, z) => { element.querySelector('span').textContent = byZone[z] ?? 0; });

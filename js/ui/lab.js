@@ -1,5 +1,4 @@
 // Laboratorio: pruebas manuales de luces y modos
-import { lightPointOf } from '../config.js';
 import { $ } from './dom.js';
 
 export function createLab(machine, { onStart, log }) {
@@ -12,7 +11,7 @@ export function createLab(machine, { onStart, log }) {
     button.textContent = point;
     button.dataset.needsDevice = '';
     button.disabled = true;
-    button.onclick = run(() => machine.lightZone(lightPointOf(point), Number($('lab-duration').value)));
+    button.onclick = run(() => machine.lightZone(point, Number($('lab-duration').value)));
     points.append(button);
   }
   machine.on('report', report => {
