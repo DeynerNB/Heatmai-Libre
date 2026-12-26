@@ -12,9 +12,28 @@ export class NativeTransport extends Transport {
 
   async connect() {
     await BleClient.initialize({ androidNeverForLocation: true });
-    const device = await BleClient.requestDevice({ namePrefix: DEVICE.namePrefixes[0], optionalServices: [service] });
+    // Primero buscarla sola; si no sale, mostrar todo lo que haya cerca
+    const device = await this.#find() ?? await BleClient.requestDevice({ optionalServices: [service] });
     this.#id = device.deviceId;
     await this.open();
+  }
+
+  // Ignora mayúsculas y acepta también el servicio anunciado
+  async #find(timeout = 8000) {
+    let found = null;
+    let done;
+    const wait = new Promise(resolve => { done = resolve; });
+    await BleClient.requestLEScan({}, ({ device, localName, uuids }) => {
+      const name = (localName ?? device.name ?? '').toUpperCase();
+      if (!name.startsWith('HEATMAI') && !uuids?.includes(service)) return;
+      found = device;
+      done();
+    });
+    const timer = setTimeout(done, timeout);
+    await wait;
+    clearTimeout(timer);
+    await BleClient.stopLEScan();
+    return found;
   }
 
   async open() {
