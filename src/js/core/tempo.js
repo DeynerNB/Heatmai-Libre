@@ -2,7 +2,8 @@
 const MIN = 333; // 180 BPM
 const MAX = 750; // 80 BPM
 const TOLERANCE = 25;
-const SILENCE = 3000;
+const SILENCE = 3000; // sin beats
+const QUIET = 350; // sin sonido: la música está en pausa
 
 // Un intervalo de dos o tres beats equivale a uno de un beat
 function fold(interval) {
@@ -17,6 +18,7 @@ export function createTempo(size = 16) {
   let beats = [];
   let period = null;
   let anchor = 0;
+  let heard = null; // último momento con sonido
 
   function update() {
     if (beats.length < 6) return;
@@ -48,15 +50,23 @@ export function createTempo(size = 16) {
   }
 
   return {
+    // Se llama mientras haya sonido; tras una pausa se vuelve a medir
+    hear(time) {
+      if (heard !== null && time - heard > QUIET) { beats = []; period = null; }
+      heard = time;
+    },
     add(time) {
       if (beats.length && time - beats.at(-1) > SILENCE) { beats = []; period = null; }
       beats = [...beats, time].slice(-size);
       update();
     },
     // Periodo en ms, o null si no hay tempo o la música paró
-    period: now => (period && now - beats.at(-1) <= SILENCE ? period : null),
+    period(now) {
+      const paused = heard !== null && now - heard > QUIET;
+      return period && !paused && now - beats.at(-1) <= SILENCE ? period : null;
+    },
     // Primer beat previsto desde el momento indicado
     nextBeat: from => anchor + Math.ceil((from - anchor) / period) * period,
-    reset() { beats = []; period = null; },
+    reset() { beats = []; period = null; heard = null; },
   };
 }

@@ -39,3 +39,15 @@ test('envía las luces antes del beat y según el nivel', t => {
     assert.ok(Math.min(off, 500 - off) <= 40, `luz fuera de beat: ${time}`);
   }
 });
+
+test('al pausar deja de haber tempo y luego se vuelve a medir', () => {
+  const tempo = createTempo();
+  for (let t = 0; t <= 3000; t += 20) {
+    tempo.hear(t);
+    if (t % 500 === 0) tempo.add(t);
+  }
+  assert.ok(tempo.period(3100));
+  assert.equal(tempo.period(3400), null);
+  tempo.hear(8000);
+  assert.equal(tempo.period(8000), null);
+});

@@ -52,6 +52,9 @@ export function createMusicMode({ light, tempo, onTargets, onResult }) {
       run.ticker = setInterval(tick, 20);
       return run.score;
     },
+    setLead(lead) {
+      if (run) run.lead = lead;
+    },
     report(report) {
       if (run) resolve(run.tracker.report(report, performance.now()));
     },

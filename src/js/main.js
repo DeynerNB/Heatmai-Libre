@@ -244,7 +244,16 @@ if (native) {
       render();
     },
   });
-  $('offset').oninput = () => { $('offset-value').textContent = $('offset').value; };
+  // El ajuste se recuerda y se puede mover mientras se juega
+  const offset = () => Number($('offset').value);
+  const travel = () => loadTravelTimes()[LEVELS[$('level').value].duration];
+  try { $('offset').value = localStorage.getItem('heatmai.offset') ?? 0; } catch { /* sin almacenamiento */ }
+  $('offset-value').textContent = offset();
+  $('offset').oninput = () => {
+    $('offset-value').textContent = offset();
+    try { localStorage.setItem('heatmai.offset', offset()); } catch { /* sin almacenamiento */ }
+    music.setLead(travel() + offset());
+  };
   $('play-music').onclick = async () => {
     if (!await source.start()) return;
     begin('music');
@@ -253,8 +262,7 @@ if (native) {
     if (mode !== 'music') return;
     session.resume(performance.now());
     const level = LEVELS[$('level').value];
-    const travelMs = loadTravelTimes()[level.duration];
-    musicScore = music.start({ level, travelMs, lead: travelMs + Number($('offset').value) });
+    musicScore = music.start({ level, travelMs: travel(), lead: travel() + offset() });
   };
 }
 setInterval(render, 500);

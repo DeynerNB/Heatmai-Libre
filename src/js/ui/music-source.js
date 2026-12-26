@@ -3,6 +3,8 @@ import { AudioCapture } from '../native/audio-capture.js';
 import { createTempo } from '../core/tempo.js';
 import { $ } from './dom.js';
 
+const SOUND = 0.005; // por debajo se considera silencio
+
 export function createMusicSource({ log, onStopped }) {
   const tempo = createTempo();
   const meter = $('audio-level').parentElement;
@@ -16,8 +18,10 @@ export function createMusicSource({ log, onStopped }) {
 
   AudioCapture.addListener('level', ({ level, beat }) => {
     $('audio-level').style.width = `${Math.min(100, level * 300)}%`;
-    if (!beat) return;
     const now = performance.now();
+    if (level > SOUND) tempo.hear(now);
+    if (!tempo.period(now)) $('audio-bpm').textContent = '–';
+    if (!beat) return;
     tempo.add(now);
     const period = tempo.period(now);
     $('audio-bpm').textContent = period ? Math.round(60000 / period) : '–';
