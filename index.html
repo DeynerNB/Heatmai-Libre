@@ -7,14 +7,23 @@
   <link rel="stylesheet" href="css/base.css">
   <link rel="stylesheet" href="css/components.css">
   <link rel="stylesheet" href="css/ring.css">
+  <link rel="stylesheet" href="css/training.css">
 </head>
 <body>
   <h1>Heatmai libre</h1>
   <div id="status" class="muted">Desconectado</div>
   <button id="connect" class="primary block">Conectar</button>
+  <div id="clock" class="clock"><span id="phase">Listo</span><b id="time">0:00</b></div>
+  <fieldset class="settings">
+    <label>Rounds<input id="rounds" type="number" inputmode="numeric" min="1" max="20" value="3"></label>
+    <label>Trabajo (s)<input id="work" type="number" inputmode="numeric" min="10" max="600" value="120"></label>
+    <label>Descanso (s)<input id="rest" type="number" inputmode="numeric" min="0" max="300" value="30"></label>
+  </fieldset>
   <div class="row">
+    <button id="start-rounds" data-needs-device disabled>Rounds</button>
     <button id="free" data-needs-device disabled>Golpe libre</button>
     <button id="reaction" data-needs-device disabled>Reacción (30 s)</button>
+    <button id="stop" data-needs-device disabled>Detener</button>
   </div>
   <div class="stats">
     <div><b id="total">0</b>golpes</div>
@@ -22,11 +31,20 @@
     <div><b id="reaction-time">–</b>reacción (ms)</div>
   </div>
   <div id="ring" class="ring"><div id="message" class="ring-message"></div></div>
-  <label><input type="checkbox" id="lights"> Encender la luz de la zona en Reacción (experimental)</label>
-  <div class="row">
-    <button id="reset">Reiniciar conteo</button>
-    <button id="power-off" data-needs-device disabled>Apagar máquina</button>
-  </div>
+  <section id="summary" class="summary" hidden></section>
+  <div class="row"><button id="reset">Reiniciar conteo</button></div>
+  <details>
+    <summary>Laboratorio de luces</summary>
+    <div class="row">
+      <button id="lab-light-mode" data-needs-device disabled>Modo luces</button>
+      <button id="lab-free-mode" data-needs-device disabled>Modo libre</button>
+    </div>
+    <label>Duración <select id="lab-duration">
+      <option value="37">25 (hex)</option><option value="72" selected>48 (hex)</option><option value="255">FF (hex)</option>
+    </select></label>
+    <div id="lab-points" class="points"></div>
+    <pre id="lab-report" class="log">Sin reporte todavía</pre>
+  </details>
   <details>
     <summary>Registro</summary>
     <button id="copy-log">Copiar registro</button>

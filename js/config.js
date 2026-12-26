@@ -5,8 +5,12 @@ export const DEVICE = {
   write: 0xffe2,
 };
 
-// Posición de cada zona en grados (0 = arriba, sentido del reloj)
-export const ZONES = { 4: 0, 5: 60, 6: 120, 1: 180, 2: 240, 3: 300 };
+// Zonas con la máquina bien montada: 1 arriba y sigue como el reloj.
+// Los sensores usan esta numeración. Valor: grados en pantalla.
+export const ZONES = { 1: 0, 2: 60, 3: 120, 4: 180, 5: 240, 6: 300 };
+
+// Las luces numeran empezando 3 posiciones más adelante (arriba es el punto 4)
+export const lightPointOf = zone => ((zone + 2) % 6) + 1;
 
 export const TIMING = {
   writeGapMs: 250,

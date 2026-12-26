@@ -15,6 +15,6 @@ Página web para usar la máquina Heatmai por Bluetooth, sin compilación ni dep
 - Servidor local: `npm start` y abrir http://localhost:8000
 - Publicar: GitHub Pages desde `main`, carpeta raíz. No abre con doble clic (los módulos necesitan un servidor).
 
-## Pendiente
-- Encender la luz de una zona
-- Apagar la máquina
+## Pendiente (ver "Laboratorio de luces")
+- Usar las luces dentro de los juegos
+- No se conoce un comando para apagar la máquina

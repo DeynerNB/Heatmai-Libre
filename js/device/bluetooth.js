@@ -16,6 +16,11 @@ export class BluetoothTransport extends Emitter {
       optionalServices: [DEVICE.service],
     });
     this.#device.addEventListener('gattserverdisconnected', this.#onDisconnect);
+    await this.open();
+  }
+
+  // Abre (o reabre) la conexión con la máquina ya elegida
+  async open() {
     const server = await this.#device.gatt.connect();
     const service = await server.getPrimaryService(DEVICE.service);
     const notifier = await service.getCharacteristic(DEVICE.notify);
