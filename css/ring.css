@@ -1,0 +1,11 @@
+.ring { position: relative; width: 100%; aspect-ratio: 1; margin: 10px 0; }
+.zone {
+  position: absolute; width: 26%; aspect-ratio: 1; border-radius: 50%;
+  transform: translate(-50%, -50%); background: var(--button);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  font-size: 1.5rem; font-weight: 700;
+}
+.zone small { font-size: .75rem; color: var(--muted); }
+.zone.target { background: var(--accent); }
+.zone.hit { background: var(--ok); }
+.ring-message { position: absolute; left: 30%; width: 40%; top: 42%; text-align: center; font-weight: 600; }
