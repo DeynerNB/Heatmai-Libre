@@ -39,11 +39,15 @@
   <section id="summary" class="summary" hidden></section>
   <div class="row"><button id="reset">Reiniciar conteo</button></div>
   <section id="audio-probe" class="summary" hidden>
-    <h2>Prueba de audio</h2>
-    <p class="muted">Inicia, acepta los permisos y pon música en Spotify.</p>
-    <div class="row"><button id="audio-start">Iniciar</button><button id="audio-stop" disabled>Parar</button></div>
+    <h2>Juego con música</h2>
+    <p class="muted">Pon música en YouTube (app o Chrome). Spotify no permite capturarla.</p>
+    <div class="row"><button id="audio-start">Escuchar</button><button id="audio-stop" disabled>Parar</button></div>
     <div class="meter"><div id="audio-level"></div></div>
-    <p>Beats: <b id="audio-beats">0</b> · Máximo: <b id="audio-peak">0</b></p>
+    <p>Tempo: <b id="audio-bpm">–</b> BPM</p>
+    <label class="level">Ajuste de anticipación: <b id="offset-value">0</b> ms
+      <input id="offset" type="range" min="-400" max="400" step="25" value="0">
+    </label>
+    <button id="play-music" class="primary block" data-needs-device disabled>Jugar con música</button>
   </section>
   <details>
     <summary>Laboratorio y calibración</summary>

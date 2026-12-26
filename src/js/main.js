@@ -5,10 +5,11 @@ import { keepAwake } from './core/wake-lock.js';
 import { Capacitor } from '@capacitor/core';
 import { BluetoothTransport } from './device/bluetooth.js';
 import { NativeTransport } from './device/native-bluetooth.js';
-import { createAudioProbe } from './ui/audio-probe.js';
+import { createMusicSource } from './ui/music-source.js';
 import { Heatmai } from './device/heatmai.js';
 import { createCalibration } from './modes/calibrate.js';
 import { LEVELS } from './modes/levels.js';
+import { createMusicMode } from './modes/music.js';
 import { createReflexMode } from './modes/reflex.js';
 import { createRounds } from './modes/rounds.js';
 import { createLab } from './ui/lab.js';
@@ -25,7 +26,10 @@ const ring = createRing($('ring'));
 const log = createLog($('log'), $('copy-log'));
 
 const PHASES = { prep: 'Prepárate', work: 'Round', rest: 'Descanso' };
-let mode = null; // 'free' | 'rounds' | 'reaction' | null
+let mode = null; // 'free' | 'rounds' | 'reflex' | 'music' | null
+let music = null; // solo en Android
+let source = null;
+let musicScore = null;
 
 const send = promise => promise.catch(error => log('Error: ' + error.message));
 
@@ -110,6 +114,7 @@ function finish(title, extra = []) {
 
 function halt() {
   calibration.cancel();
+  music?.stop();
   reflex.stop();
   rounds.stop();
   session.pause(performance.now());
@@ -131,6 +136,7 @@ function reset() {
 function begin(name) {
   reset();
   mode = name;
+  musicScore = null;
   keepAwake(true);
 }
 
@@ -144,13 +150,17 @@ createLab(machine, { onStart: halt, log });
 machine.on('log', log);
 machine.on('hit', hit => {
   ring.flash(hit.zone);
-  // En rounds solo cuentan los golpes durante el trabajo
+  // En rounds solo cuentan los golpes durante el trabajo.
+  // En música cuenta el veredicto de la máquina, no el golpe suelto.
   if (rounds.running && !rounds.working) return;
-  if (mode === null) return;
+  if (mode === null || mode === 'music') return;
   session.add(hit);
   render();
 });
-machine.on('report', report => reflex.report(report));
+machine.on('report', report => {
+  reflex.report(report);
+  music?.report(report);
+});
 machine.on('reconnecting', attempt => {
   setConnected(false);
   $('connect').disabled = true;
@@ -207,11 +217,44 @@ $('reaction').onclick = () => {
   });
 };
 $('stop').onclick = () => {
+  if (mode === 'music' && musicScore) return finishMusic();
   if (mode) finish('Sesión detenida');
   send(machine.stop());
 };
 $('reset').onclick = reset;
 $('calibrate').onclick = calibrate;
 showCalibration();
-if (native) createAudioProbe(log);
+function finishMusic() {
+  const { onTime, early, miss } = musicScore;
+  finish('Música', [['A tiempo', onTime], ['Adelantados', early], ['Fallados', miss]]);
+  send(machine.stop());
+}
+
+if (native) {
+  source = createMusicSource({ log, onStopped: () => { if (mode === 'music' && musicScore) finishMusic(); } });
+  music = createMusicMode({
+    light: (zone, duration) => send(machine.lightZone(zone, duration)),
+    tempo: source.tempo,
+    onTargets: zones => ring.targets(zones),
+    onResult({ zone, result, score }) {
+      $('on-time').textContent = score.onTime;
+      if (result === 'miss') return;
+      session.add({ zone });
+      ring.flash(zone, result === 'early' ? 'early' : 'hit');
+      render();
+    },
+  });
+  $('offset').oninput = () => { $('offset-value').textContent = $('offset').value; };
+  $('play-music').onclick = async () => {
+    if (!await source.start()) return;
+    begin('music');
+    $('phase').textContent = 'Música';
+    await send(machine.startLightMode());
+    if (mode !== 'music') return;
+    session.resume(performance.now());
+    const level = LEVELS[$('level').value];
+    const travelMs = loadTravelTimes()[level.duration];
+    musicScore = music.start({ level, travelMs, lead: travelMs + Number($('offset').value) });
+  };
+}
 setInterval(render, 500);
