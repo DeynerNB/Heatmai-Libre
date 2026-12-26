@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Heatmai libre</title>
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/ring.css">
+  <link rel="stylesheet" href="css/training.css">
+</head>
+<body>
+  <h1>Heatmai libre</h1>
+  <div id="status" class="muted">Desconectado</div>
+  <button id="connect" class="primary block">Conectar</button>
+  <div id="clock" class="clock"><span id="phase">Listo</span><b id="time">0:00</b></div>
+  <fieldset class="settings">
+    <label>Rounds<input id="rounds" type="number" inputmode="numeric" min="1" max="20" value="3"></label>
+    <label>Trabajo (s)<input id="work" type="number" inputmode="numeric" min="10" max="600" value="120"></label>
+    <label>Descanso (s)<input id="rest" type="number" inputmode="numeric" min="0" max="300" value="30"></label>
+  </fieldset>
+  <div class="row">
+    <button id="start-rounds" data-needs-device disabled>Rounds</button>
+    <button id="free" data-needs-device disabled>Golpe libre</button>
+    <button id="reaction" data-needs-device disabled>Reflejos (30 s)</button>
+    <button id="stop" data-needs-device disabled>Detener</button>
+  </div>
+  <label class="level">Nivel de reflejos
+    <select id="level">
+      <option value="easy">Fácil</option><option value="medium">Medio</option><option value="hard">Difícil</option>
+    </select>
+  </label>
+  <div class="stats">
+    <div><b id="total">0</b>golpes</div>
+    <div><b id="rate">0</b>por minuto</div>
+    <div><b id="on-time">–</b>a tiempo</div>
+  </div>
+  <div id="ring" class="ring"><div id="message" class="ring-message"></div></div>
+  <section id="summary" class="summary" hidden></section>
+  <div class="row"><button id="reset">Reiniciar conteo</button></div>
+  <section id="audio-probe" class="summary" hidden>
+    <h2>Prueba de audio</h2>
+    <p class="muted">Inicia, acepta los permisos y pon música en Spotify.</p>
+    <div class="row"><button id="audio-start">Iniciar</button><button id="audio-stop" disabled>Parar</button></div>
+    <div class="meter"><div id="audio-level"></div></div>
+    <p>Beats: <b id="audio-beats">0</b> · Máximo: <b id="audio-peak">0</b></p>
+  </section>
+  <details>
+    <summary>Laboratorio y calibración</summary>
+    <div class="row"><button id="calibrate" data-needs-device disabled>Calibrar (no golpees)</button></div>
+    <pre id="calibration" class="log"></pre>
+    <div class="row">
+      <button id="lab-light-mode" data-needs-device disabled>Modo luces</button>
+      <button id="lab-free-mode" data-needs-device disabled>Modo libre</button>
+    </div>
+    <label>Duración <select id="lab-duration">
+      <option value="37">25 (hex)</option><option value="72" selected>48 (hex)</option><option value="255">FF (hex)</option>
+    </select></label>
+    <div id="lab-points" class="points"></div>
+    <pre id="lab-report" class="log">Sin reporte todavía</pre>
+  </details>
+  <details>
+    <summary>Registro</summary>
+    <button id="copy-log">Copiar registro</button>
+    <pre id="log" class="log"></pre>
+  </details>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
