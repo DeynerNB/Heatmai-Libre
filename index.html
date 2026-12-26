@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Heatmai libre</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#111418;color:#eee;font-family:system-ui,sans-serif;padding:14px;max-width:460px;margin:auto}
+h1{font-size:1.25rem;margin:4px 0}
+#estado{color:#9aa4b0;margin-bottom:10px}
+button{font:inherit;font-weight:600;border:0;border-radius:10px;padding:12px;background:#2b333d;color:#eee}
+button:disabled{opacity:.4}
+button.p{background:#1f6feb}
+.fila{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
+.stats div{background:#1b2027;border-radius:10px;padding:8px;font-size:.75rem;color:#9aa4b0}
+.stats b{display:block;font-size:1.6rem;color:#fff}
+#ring{position:relative;width:100%;aspect-ratio:1;margin:10px 0}
+.z{position:absolute;width:26%;aspect-ratio:1;border-radius:50%;background:#2b333d;display:flex;flex-direction:column;align-items:center;justify-content:center;transform:translate(-50%,-50%);font-size:1.5rem;font-weight:700}
+.z small{font-size:.75rem;color:#9aa4b0}
+.z.obj{background:#1f6feb}
+.z.hit{background:#2ea043}
+#msg{position:absolute;left:30%;width:40%;top:42%;text-align:center;font-weight:600}
+pre{background:#0a0c0f;padding:8px;border-radius:8px;font-size:.7rem;max-height:180px;overflow:auto;white-space:pre-wrap;word-break:break-all}
+label{display:block;margin:8px 0}
+</style>
+</head>
+<body>
+<h1>Heatmai libre</h1>
+<div id="estado">Desconectado</div>
+<button id="conectar" class="p" style="width:100%">Conectar</button>
+<div class="fila">
+  <button id="libre" disabled>Golpe libre</button>
+  <button id="juego" disabled>Reacción (30 s)</button>
+</div>
+<div class="stats">
+  <div><b id="total">0</b>golpes</div>
+  <div><b id="ppm">0</b>por minuto</div>
+  <div><b id="reac">–</b>reacción (ms)</div>
+</div>
+<div id="ring"><div id="msg"></div></div>
+<label><input type="checkbox" id="luz"> Encender la luz de la zona en Reacción (experimental)</label>
+<div class="fila">
+  <button id="reset">Reiniciar conteo</button>
+  <button id="apagar" disabled>Apagar máquina</button>
+</div>
+<details>
+  <summary>Registro</summary>
+  <button id="copiar">Copiar registro</button>
+  <pre id="log"></pre>
+</details>
+<script>
+const uuid = n => BluetoothUUID.getCharacteristic(n);
+// posición en grados (0 = arriba, sentido del reloj)
+const ANG = {4:0, 5:60, 6:120, 1:180, 2:240, 3:300};
+const CMD = {
+  saludo: 'FCAA0001000CB3',
+  modo2:  'FC5500030001000257',
+  canal:  'FC55000B0000000100',
+  on:     'FC5500010001000154',
+  libre:  'FC5500030001000357',
+  off:    'FC5500010001000053',
+  punto:  z => 'FC550002000148' + '0' + z + (0x54 + z).toString(16)
+};
+const $ = id => document.getElementById(id);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+let dev, tx, buf = [], cola = Promise.resolve();
+let total = 0, porZona = {}, ultimo = {}, inicio = 0, juego = null;
+
+for (const [z, a] of Object.entries(ANG)) {
+  const d = document.createElement('div');
+  d.className = 'z'; d.id = 'z' + z;
+  d.style.left = 50 + 36 * Math.sin(a * Math.PI / 180) + '%';
+  d.style.top  = 50 - 36 * Math.cos(a * Math.PI / 180) + '%';
+  d.innerHTML = '<span>0</span><small>zona ' + z + '</small>';
+  $('ring').appendChild(d);
+}
+
+const hex = a => [...a].map(b => b.toString(16).padStart(2,'0')).join('').toUpperCase();
+function log(t) {
+  $('log').textContent += new Date().toLocaleTimeString() + ' ' + t + '\n';
+  $('log').scrollTop = 1e9;
+}
+function enviar(h) {
+  cola = cola.then(async () => {
+    const bytes = new Uint8Array(h.match(/../g).map(x => parseInt(x, 16)));
+    log('> ' + hex(bytes));
+    await tx.writeValue(bytes);
+    await sleep(250);
+  }).catch(e => log('Error: ' + e.message));
+  return cola;
+}
+
+// Los mensajes pueden llegar pegados: se buscan las tramas FC AA 00 31 zz cs
+function recibir(bytes) {
+  log('< ' + hex(bytes));
+  buf.push(...bytes);
+  while (buf.length >= 6) {
+    const [a,b,c,d,z,cs] = buf;
+    if (a===0xFC && b===0xAA && c===0 && d===0x31 && ((a+b+c+d+z)&255)===cs) {
+      buf.splice(0, 6); golpe(z);
+    } else buf.shift();
+  }
+}
+
+function golpe(z, ahora = performance.now()) {
+  if (!ANG.hasOwnProperty(z)) return;
+  if (ahora - (ultimo[z] ?? -1e9) < 150) return;   // repetidos
+  ultimo[z] = ahora;
+  if (!inicio) inicio = ahora;
+  total++; porZona[z] = (porZona[z] || 0) + 1;
+  const el = $('z' + z);
+  el.firstChild.textContent = porZona[z];
+  el.classList.add('hit'); setTimeout(() => el.classList.remove('hit'), 180);
+  if (juego && juego.obj === z) {
+    juego.tiempos.push(ahora - juego.desde);
+    $('reac').textContent = Math.round(ahora - juego.desde);
+    siguiente();
+  }
+  pintar();
+}
+function pintar() {
+  $('total').textContent = total;
+  const min = (performance.now() - inicio) / 60000;
+  $('ppm').textContent = inicio && min > 0.05 ? Math.round(total / min) : 0;
+}
+
+function marcar(z) {
+  document.querySelectorAll('.z').forEach(e => e.classList.remove('obj'));
+  if (z) $('z' + z).classList.add('obj');
+}
+function siguiente() {
+  const j = juego;
+  marcar(0); j.obj = 0;
+  setTimeout(() => {
+    if (juego !== j) return;
+    let z; do z = 1 + Math.floor(Math.random() * 6); while (z === j.previo);
+    j.obj = j.previo = z; j.desde = performance.now();
+    marcar(z);
+    if ($('luz').checked) enviar(CMD.punto(z));
+  }, 400 + Math.random() * 700);
+}
+function terminar() {
+  if (!juego) return;
+  const t = juego.tiempos;
+  clearTimeout(juego.fin); juego = null; marcar(0);
+  $('msg').textContent = t.length
+    ? t.length + ' aciertos, promedio ' + Math.round(t.reduce((a,b) => a+b) / t.length) + ' ms'
+    : 'Sin aciertos';
+}
+function reiniciar() {
+  total = 0; porZona = {}; inicio = 0; ultimo = {};
+  document.querySelectorAll('.z span').forEach(e => e.textContent = 0);
+  $('reac').textContent = '–'; $('msg').textContent = ''; pintar();
+}
+
+function habilitar(si) {
+  ['libre','juego','apagar'].forEach(id => $(id).disabled = !si);
+  $('conectar').disabled = si;
+}
+async function conectar() {
+  if (!navigator.bluetooth) { $('estado').textContent = 'Usa Chrome en Android y abre la página con https'; return; }
+  try {
+    const svc = 0xFFE0;
+    dev = await navigator.bluetooth.requestDevice({
+      filters: [{namePrefix: 'HEATMAI'}, {namePrefix: 'Heatmai'}],
+      optionalServices: [svc]
+    });
+    dev.ongattserverdisconnected = () => { terminar(); habilitar(false); $('estado').textContent = 'Desconectado'; };
+    $('estado').textContent = 'Conectando…';
+    const s = await (await dev.gatt.connect()).getPrimaryService(svc);
+    const rx = await s.getCharacteristic(uuid(0xFFE1));
+    tx = await s.getCharacteristic(uuid(0xFFE2));
+    buf = [];
+    rx.addEventListener('characteristicvaluechanged', e => recibir(new Uint8Array(e.target.value.buffer)));
+    await rx.startNotifications();
+    for (const c of [CMD.saludo, CMD.modo2, CMD.canal, CMD.on, CMD.libre]) await enviar(c);
+    habilitar(true);
+    $('estado').textContent = 'Conectado. ¡Pega!';
+  } catch (e) {
+    $('estado').textContent = 'No se pudo conectar: ' + e.message;
+    log(e.message);
+    if (dev && dev.gatt.connected) dev.gatt.disconnect();
+  }
+}
+
+$('conectar').onclick = conectar;
+$('libre').onclick = () => { terminar(); reiniciar(); enviar(CMD.on); enviar(CMD.libre); };
+$('juego').onclick = () => {
+  terminar(); reiniciar();
+  juego = {tiempos: [], obj: 0, previo: 0};
+  juego.fin = setTimeout(terminar, 30000);
+  siguiente();
+};
+$('reset').onclick = () => { terminar(); reiniciar(); };
+$('apagar').onclick = () => { terminar(); enviar(CMD.off); };
+$('copiar').onclick = () => navigator.clipboard.writeText($('log').textContent);
+setInterval(pintar, 1000);
+</script>
+</body>
+</html>
