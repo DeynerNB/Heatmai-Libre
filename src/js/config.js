@@ -11,6 +11,5 @@ export const ZONES = { 1: 0, 2: 60, 3: 120, 4: 180, 5: 240, 6: 300 };
 export const TIMING = {
   writeGapMs: 250,
   hitDebounceMs: 150,
-  reflexDurationMs: 30000,
   reportMarginMs: 800,
 };

@@ -8,7 +8,7 @@ export function createRing(container) {
     element.className = 'zone';
     element.style.left = `${50 + 36 * Math.sin(radians)}%`;
     element.style.top = `${50 - 36 * Math.cos(radians)}%`;
-    element.innerHTML = `<span>0</span><small>zona ${zone}</small>`;
+    element.innerHTML = `<span>${zone}</span>`;
     container.appendChild(element);
     elements.set(Number(zone), element);
   }
@@ -21,9 +21,6 @@ export function createRing(container) {
     },
     targets(zones) {
       elements.forEach((element, z) => element.classList.toggle('target', zones.includes(z)));
-    },
-    counts(byZone) {
-      elements.forEach((element, z) => { element.querySelector('span').textContent = byZone[z] ?? 0; });
     },
   };
 }

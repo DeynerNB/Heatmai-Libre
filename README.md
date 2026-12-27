@@ -7,7 +7,7 @@ App para usar la máquina Heatmai por Bluetooth (web y Android con Capacitor).
 - `android/`: proyecto Android y plugin de captura de audio
 
 El juego con música escucha apps que permiten la captura (YouTube sí, Spotify no).
-- `tests/`: pruebas del protocolo y los juegos
+- `tests/`: pruebas del protocolo y el juego
 
 ## Compilar
 GitHub Actions genera el APK en cada push: pestaña **Actions**, artefacto `heatmai-libre-apk`.

@@ -9,6 +9,7 @@ export class Heatmai extends Emitter {
   #parse = createHitParser();
   #lastHit = new Map();
   #ready = false;
+  #closed = false; // el usuario pidió desconectar
 
   constructor(transport) {
     super();
@@ -19,6 +20,7 @@ export class Heatmai extends Emitter {
   }
 
   async connect() {
+    this.#closed = false;
     try {
       await this.#transport.connect();
       await this.#start();
@@ -35,13 +37,23 @@ export class Heatmai extends Emitter {
     this.#ready = true;
   }
 
+  async disconnect() {
+    this.#closed = true;
+    this.#ready = false;
+    await this.stop().catch(() => {});
+    this.#transport.disconnect();
+    this.emit('disconnect');
+  }
+
   // Si la conexión se cae, intenta recuperarla 3 veces
   async #recover() {
     if (!this.#ready) return;
     this.#ready = false;
     for (let attempt = 1; attempt <= 3; attempt++) {
+      if (this.#closed) return;
       this.emit('reconnecting', attempt);
       await new Promise(resolve => setTimeout(resolve, attempt * 1000));
+      if (this.#closed) return;
       try {
         await this.#transport.open();
         await this.#start();

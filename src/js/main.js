@@ -1,55 +1,87 @@
-// Punto de entrada: une la máquina, los modos y la pantalla.
-import { Session } from './core/session.js';
-import { loadTravelTimes, saveTravelTimes } from './core/calibration.js';
-import { keepAwake } from './core/wake-lock.js';
+// Punto de entrada: une la máquina, el juego y la pantalla.
 import { Capacitor } from '@capacitor/core';
+import { loadTravelTimes, saveTravelTimes } from './core/calibration.js';
+import { createScore, getRecord } from './core/score.js';
+import { keepAwake } from './core/wake-lock.js';
 import { BluetoothTransport } from './device/bluetooth.js';
-import { NativeTransport } from './device/native-bluetooth.js';
-import { createMusicSource } from './ui/music-source.js';
 import { Heatmai } from './device/heatmai.js';
+import { NativeTransport } from './device/native-bluetooth.js';
 import { createCalibration } from './modes/calibrate.js';
 import { LEVELS } from './modes/levels.js';
 import { createMusicMode } from './modes/music.js';
-import { createReflexMode } from './modes/reflex.js';
-import { createRounds } from './modes/rounds.js';
-import { createLab } from './ui/lab.js';
-import { beep } from './ui/sound.js';
-import { formatTime, showSummary } from './ui/summary.js';
 import { $ } from './ui/dom.js';
+import { createLab } from './ui/lab.js';
 import { createLog } from './ui/log.js';
+import { createMusicSource } from './ui/music-source.js';
 import { createRing } from './ui/ring.js';
+import { showSummary } from './ui/summary.js';
 
 const native = Capacitor.isNativePlatform();
 const machine = new Heatmai(native ? new NativeTransport() : new BluetoothTransport());
-const session = new Session();
 const ring = createRing($('ring'));
 const log = createLog($('log'), $('copy-log'));
+const calibration = createCalibration(machine);
 
-const PHASES = { prep: 'Prepárate', work: 'Round', rest: 'Descanso' };
-let mode = null; // 'free' | 'rounds' | 'reflex' | 'music' | null
-let music = null; // solo en Android
-let source = null;
-let musicScore = null;
+let playing = false;
+let score = null; // puntuación de la partida actual
+let source = null; // solo en Android
+let music = null;
 
 const send = promise => promise.catch(error => log('Error: ' + error.message));
+const offset = () => Number($('offset').value);
+const travel = () => loadTravelTimes()[LEVELS[$('level').value].duration];
 
-const reflex = createReflexMode({
-  light: (zone, duration) => send(machine.lightZone(zone, duration)),
-  onTargets: zones => ring.targets(zones),
-  onResult({ zone, result, score }) {
-    $('on-time').textContent = score.onTime;
-    if (result === 'miss') return;
-    session.add({ zone });
-    ring.flash(zone, result === 'early' ? 'early' : 'hit');
-    render();
-  },
-  onEnd({ onTime, early, miss }) {
-    finish(`Reflejos (${LEVELS[$('level').value].label})`, [['A tiempo', onTime], ['Adelantados', early], ['Fallados', miss]]);
-    send(machine.stop());
-  },
-});
+function render() {
+  $('combo').textContent = score?.combo ?? 0;
+  $('best').textContent = score?.best ?? 0;
+  $('record').textContent = score?.record ?? getRecord($('level').value);
+}
 
-const calibration = createCalibration(machine);
+function setPlaying(on) {
+  playing = on;
+  $('play').textContent = on ? 'Terminar' : 'Jugar con música';
+  $('level').disabled = on;
+  keepAwake(on);
+}
+
+function halt() {
+  calibration.cancel();
+  music?.stop();
+  setPlaying(false);
+}
+
+function finish() {
+  if (!playing) return;
+  halt();
+  send(machine.stop());
+  if (!score) return; // se canceló antes de empezar
+  showSummary($('summary'), {
+    title: score.newRecord ? '¡Nuevo récord!' : 'Resultado',
+    rows: [
+      ['Combo más largo', score.best],
+      [`Récord (${LEVELS[$('level').value].label})`, score.record],
+      ['A tiempo', score.onTime],
+      ['Adelantados', score.early],
+      ['Fallados', score.miss],
+    ],
+  });
+}
+
+async function play() {
+  if (playing) return finish();
+  if (!await source.start()) return;
+  halt();
+  setPlaying(true);
+  score = null;
+  $('summary').hidden = true;
+  render();
+  await send(machine.startLightMode());
+  if (!playing) return;
+  const level = LEVELS[$('level').value];
+  score = createScore($('level').value);
+  music.start({ level, travelMs: travel(), lead: travel() + offset() });
+  render();
+}
 
 function showCalibration() {
   const times = loadTravelTimes();
@@ -58,7 +90,7 @@ function showCalibration() {
 }
 
 async function calibrate() {
-  halt();
+  finish();
   $('calibrate').disabled = true;
   try {
     const result = await calibration.run(Object.values(LEVELS).map(l => l.duration),
@@ -73,95 +105,18 @@ async function calibrate() {
   $('calibrate').disabled = false;
 }
 
-const rounds = createRounds({
-  onPhase({ type }) {
-    if (type === 'work') { session.resume(performance.now()); beep(1, 1200); }
-    else { session.pause(performance.now()); if (type === 'rest') beep(2); }
-  },
-  onTick({ type, round, remaining }) {
-    $('phase').textContent = type === 'work' ? `Round ${round}` : PHASES[type];
-    $('time').textContent = formatTime(remaining * 1000);
-  },
-  onEnd() { beep(3); finish('Rounds terminados'); },
-});
-
-function render() {
-  const now = performance.now();
-  $('total').textContent = session.total;
-  $('rate').textContent = session.perMinute(now);
-  ring.counts(session.byZone);
-  if (mode === 'free') $('time').textContent = formatTime(session.activeMs(now));
-}
-
-function summaryRows() {
-  const now = performance.now();
-  const zones = Object.entries(session.byZone).sort((a, b) => b[1] - a[1]);
-  return [
-    ['Golpes', session.total],
-    ['Tiempo activo', formatTime(session.activeMs(now))],
-    ['Golpes por minuto', session.perMinute(now)],
-    ['Por zona', zones.map(([zone, count]) => `${zone}: ${count}`).join(', ') || '–'],
-  ];
-}
-
-// Termina el modo actual y muestra el resumen
-function finish(title, extra = []) {
-  session.pause(performance.now());
-  render();
-  showSummary($('summary'), { title, rows: [...extra, ...summaryRows()] });
-  halt();
-}
-
-function halt() {
-  calibration.cancel();
-  music?.stop();
-  reflex.stop();
-  rounds.stop();
-  session.pause(performance.now());
-  mode = null;
-  $('phase').textContent = 'Listo';
-  keepAwake(false);
-}
-
-function reset() {
-  halt();
-  session.reset();
-  $('time').textContent = '0:00';
-  $('on-time').textContent = '–';
-  $('message').textContent = '';
-  $('summary').hidden = true;
-  render();
-}
-
-function begin(name) {
-  reset();
-  mode = name;
-  musicScore = null;
-  keepAwake(true);
-}
-
 function setConnected(connected) {
   document.querySelectorAll('[data-needs-device]').forEach(b => { b.disabled = !connected; });
   $('connect').disabled = connected;
 }
 
-createLab(machine, { onStart: halt, log });
+createLab(machine, { onStart: finish, log });
 
 machine.on('log', log);
-machine.on('hit', hit => {
-  ring.flash(hit.zone);
-  // En rounds solo cuentan los golpes durante el trabajo.
-  // En música cuenta el veredicto de la máquina, no el golpe suelto.
-  if (rounds.running && !rounds.working) return;
-  if (mode === null || mode === 'music') return;
-  session.add(hit);
-  render();
-});
-machine.on('report', report => {
-  reflex.report(report);
-  music?.report(report);
-});
+machine.on('hit', hit => ring.flash(hit.zone));
+machine.on('report', report => music?.report(report));
 machine.on('reconnecting', attempt => {
+  finish();
   setConnected(false);
   $('connect').disabled = true;
   $('status').textContent = `Reconectando (${attempt}/3)…`;
@@ -171,7 +126,9 @@ machine.on('reconnected', () => {
   $('status').textContent = 'Reconectado';
 });
 machine.on('disconnect', () => {
+  finish();
   halt();
+  source?.stop();
   setConnected(false);
   $('status').textContent = 'Desconectado';
 });
@@ -182,87 +139,47 @@ $('connect').onclick = async () => {
   try {
     await machine.connect();
     setConnected(true);
-    $('status').textContent = 'Conectado. Elige un modo';
+    $('status').textContent = 'Conectado';
   } catch (error) {
     setConnected(false);
     $('status').textContent = 'No se pudo conectar: ' + error.message;
     log(error.message);
   }
 };
-
-$('free').onclick = () => {
-  begin('free');
-  send(machine.startFreeMode());
-  session.resume(performance.now());
-  $('phase').textContent = 'Golpe libre';
+$('disconnect').onclick = async () => {
+  finish();
+  $('disconnect').disabled = true;
+  await machine.disconnect();
 };
-$('start-rounds').onclick = () => {
-  begin('rounds');
-  send(machine.startFreeMode());
-  beep();
-  const number = (id, min) => Math.max(min, Math.floor(Number($(id).value)) || min);
-  rounds.start({ rounds: number('rounds', 1), work: number('work', 10), rest: number('rest', 0) });
-};
-$('reaction').onclick = () => {
-  begin('reflex');
-  $('phase').textContent = 'Reflejos';
-  const level = LEVELS[$('level').value];
-  reflex.start({
-    level,
-    travelMs: loadTravelTimes()[level.duration],
-    async prepare() {
-      await send(machine.startLightMode());
-      session.resume(performance.now());
-    },
-  });
-};
-$('stop').onclick = () => {
-  if (mode === 'music' && musicScore) return finishMusic();
-  if (mode) finish('Sesión detenida');
-  send(machine.stop());
-};
-$('reset').onclick = reset;
+$('level').onchange = () => { score = null; render(); };
 $('calibrate').onclick = calibrate;
-showCalibration();
-function finishMusic() {
-  const { onTime, early, miss } = musicScore;
-  finish('Música', [['A tiempo', onTime], ['Adelantados', early], ['Fallados', miss]]);
-  send(machine.stop());
-}
+
+// El ajuste se recuerda y se puede mover mientras se juega
+try { $('offset').value = localStorage.getItem('heatmai.offset') ?? 0; } catch { /* sin almacenamiento */ }
+$('offset-value').textContent = offset();
+$('offset').oninput = () => {
+  $('offset-value').textContent = offset();
+  try { localStorage.setItem('heatmai.offset', offset()); } catch { /* sin almacenamiento */ }
+  music?.setLead(travel() + offset());
+};
 
 if (native) {
-  source = createMusicSource({ log, onStopped: () => { if (mode === 'music' && musicScore) finishMusic(); } });
+  source = createMusicSource({ log, onStopped: finish });
   music = createMusicMode({
     light: (zone, duration) => send(machine.lightZone(zone, duration)),
     tempo: source.tempo,
     onTargets: zones => ring.targets(zones),
-    onResult({ zone, result, score }) {
-      $('on-time').textContent = score.onTime;
-      if (result === 'miss') return;
-      session.add({ zone });
-      ring.flash(zone, result === 'early' ? 'early' : 'hit');
+    onResult({ zone, result }) {
+      score.add(result);
+      if (result !== 'miss') ring.flash(zone, result === 'early' ? 'early' : 'hit');
       render();
     },
   });
-  // El ajuste se recuerda y se puede mover mientras se juega
-  const offset = () => Number($('offset').value);
-  const travel = () => loadTravelTimes()[LEVELS[$('level').value].duration];
-  try { $('offset').value = localStorage.getItem('heatmai.offset') ?? 0; } catch { /* sin almacenamiento */ }
-  $('offset-value').textContent = offset();
-  $('offset').oninput = () => {
-    $('offset-value').textContent = offset();
-    try { localStorage.setItem('heatmai.offset', offset()); } catch { /* sin almacenamiento */ }
-    music.setLead(travel() + offset());
-  };
-  $('play-music').onclick = async () => {
-    if (!await source.start()) return;
-    begin('music');
-    $('phase').textContent = 'Música';
-    await send(machine.startLightMode());
-    if (mode !== 'music') return;
-    session.resume(performance.now());
-    const level = LEVELS[$('level').value];
-    musicScore = music.start({ level, travelMs: travel(), lead: travel() + offset() });
-  };
+  $('play').onclick = play;
+} else {
+  $('game').hidden = true;
+  $('web-notice').hidden = false;
 }
-setInterval(render, 500);
+
+showCalibration();
+render();

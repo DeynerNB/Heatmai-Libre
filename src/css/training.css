@@ -1,9 +1,4 @@
-.clock { text-align: center; margin: 8px 0; }
-.clock span { color: var(--muted); }
-.clock b { display: block; font-size: 3.5rem; font-variant-numeric: tabular-nums; }
-.settings { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; border: 0; padding: 0; margin: 0; }
-.settings label { font-size: .75rem; color: var(--muted); margin: 0; }
-.settings input, select {
+select {
   display: block; width: 100%; font: inherit; padding: 8px; border: 0; border-radius: 8px;
   background: var(--surface); color: var(--text);
 }
@@ -11,7 +6,7 @@
 .summary h2 { font-size: 1rem; }
 .points { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
 .level { display: flex; align-items: center; gap: 8px; }
-.level select { flex: 1; }
+.level select, .level input { flex: 1; }
 .meter { height: 18px; background: #0a0c0f; border-radius: 9px; overflow: hidden; }
 .meter div { height: 100%; width: 0; background: var(--ok); }
 .meter.beat { outline: 3px solid var(--accent); }
