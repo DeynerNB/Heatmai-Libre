@@ -14,6 +14,9 @@ import { createLab } from './ui/lab.js';
 import { createLog } from './ui/log.js';
 import { createMusicSource } from './ui/music-source.js';
 import { createPlayer } from './ui/player.js';
+import { createSearch } from './ui/search.js';
+import { videoId } from './core/video-id.js';
+import { SharedLink } from './native/shared-link.js';
 import { createRing } from './ui/ring.js';
 import { showSummary } from './ui/summary.js';
 
@@ -168,6 +171,12 @@ $('offset').oninput = () => {
 
 if (native) {
   player = createPlayer({ onEnded: finish, log });
+  const search = createSearch({ onPick: id => { finish(); player.load(id); } });
+  SharedLink.addListener('shared', ({ text }) => {
+    const id = videoId(text);
+    if (id) search.pick(id);
+    else alert('Eso no es un video de YouTube');
+  });
   source = createMusicSource({ log, onStopped: finish });
   music = createMusicMode({
     light: (zone, duration) => send(machine.lightZone(zone, duration)),

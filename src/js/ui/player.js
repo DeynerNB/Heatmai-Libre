@@ -1,8 +1,6 @@
 // Reproductor de YouTube dentro de la app (IFrame Player API)
-import { videoId } from '../core/video-id.js';
 import { $ } from './dom.js';
 
-const KEY = 'heatmai.video';
 let api = null;
 
 function loadApi() {
@@ -17,12 +15,11 @@ function loadApi() {
 }
 
 export function createPlayer({ onEnded, log }) {
+  let ready = null; // promesa del reproductor ya listo
   let player = null;
 
-  async function show(id) {
+  async function create(id) {
     const YT = await loadApi();
-    if (player) return player.cueVideoById(id);
-
     const frame = document.createElement('iframe');
     // Sin referente, YouTube rechaza el reproductor (error 153)
     frame.referrerPolicy = 'strict-origin-when-cross-origin';
@@ -30,25 +27,28 @@ export function createPlayer({ onEnded, log }) {
     frame.src = `https://www.youtube.com/embed/${id}?enablejsapi=1&playsinline=1&rel=0&origin=${encodeURIComponent(location.origin)}`;
     $('player').replaceChildren(frame);
     $('player').hidden = false;
-    player = new YT.Player(frame, {
-      events: {
-        onStateChange: event => { if (event.data === YT.PlayerState.ENDED) onEnded(); },
-        onError: event => log('YouTube: error ' + event.data),
-      },
+    return new Promise(resolve => {
+      const created = new YT.Player(frame, {
+        events: {
+          onReady: () => { player = created; resolve(created); },
+          onStateChange: event => { if (event.data === YT.PlayerState.ENDED) onEnded(); },
+          onError: event => log('YouTube: error ' + event.data),
+        },
+      });
     });
   }
 
-  function load() {
-    const id = videoId($('video-url').value);
-    if (!id) return alert('Pega un enlace de YouTube');
-    try { localStorage.setItem(KEY, $('video-url').value); } catch { /* sin almacenamiento */ }
-    show(id).catch(error => alert(error.message));
-  }
-
-  $('video-load').onclick = load;
-  try { $('video-url').value = localStorage.getItem(KEY) ?? ''; } catch { /* sin almacenamiento */ }
-
   return {
-    play() { player?.playVideo?.(); },
+    async load(id) {
+      try {
+        if (ready) return (await ready).cueVideoById(id);
+        ready = create(id);
+        await ready;
+      } catch (error) {
+        ready = null;
+        alert(error.message);
+      }
+    },
+    play() { player?.playVideo(); },
   };
 }
