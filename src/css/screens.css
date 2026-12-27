@@ -109,3 +109,10 @@ body.has-mini .screen { padding-bottom: calc(var(--tabs) + var(--safe-bottom) + 
 .playhead { position: absolute; top: 0; bottom: 0; left: 50%; width: .125rem; margin-left: -.0625rem; background: #e5637a; pointer-events: none; }
 .note-actions { justify-content: center; }
 .hint { color: var(--muted); }
+
+/* Pantalla que va saliendo */
+.screen.leaving, #screen-player.leaving[hidden] {
+  display: block !important; position: absolute; margin: 0; translate: none; pointer-events: none;
+}
+.leaving .fab { animation: fade-out .25s forwards; }
+@keyframes fade-out { to { opacity: 0; } }

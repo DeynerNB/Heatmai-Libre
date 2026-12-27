@@ -5,10 +5,28 @@ export function createRouter({ canLeave, onLeave, onEnter }) {
   let current = 'home';
   const history = [];
 
-  // La pantalla nueva entra desde la derecha; al volver, desde la izquierda.
-  // Se anima `left`: con transform, los botones fijos de la pantalla saltarían
-  function slide(element, fromLeft) {
-    element.animate([{ left: fromLeft ? '-100%' : '100%' }, { left: '0' }], { duration: 250, easing: 'ease-out' });
+  const DURATION = { duration: 250, easing: 'ease-out' };
+  let finishSlide = () => {}; // termina el deslizamiento que esté en curso
+
+  // La pantalla anterior sale mientras entra la nueva: desde la derecha, o desde
+  // la izquierda al volver. Se anima `left`: con transform, los botones fijos saltarían
+  function slide(leaving, rect, entering, fromLeft) {
+    const width = document.documentElement.clientWidth;
+    // Ya está oculta para la lógica; la clase la deja a la vista hasta que sale
+    leaving.classList.add('leaving');
+    Object.assign(leaving.style, { top: `${rect.top}px`, left: `${rect.left}px`, width: `${rect.width}px` });
+    const out = leaving.animate(
+      [{ left: `${rect.left}px` }, { left: `${rect.left + (fromLeft ? width : -width)}px` }],
+      { ...DURATION, fill: 'forwards' });
+    entering.animate([{ left: fromLeft ? '-100%' : '100%' }, { left: '0' }], DURATION);
+    finishSlide = () => {
+      finishSlide = () => {};
+      out.cancel();
+      leaving.classList.remove('leaving');
+      leaving.removeAttribute('style');
+    };
+    const done = finishSlide;
+    out.onfinish = () => { if (finishSlide === done) done(); };
   }
 
   async function show(name, { remember = true } = {}) {
@@ -17,15 +35,18 @@ export function createRouter({ canLeave, onLeave, onEnter }) {
     if (name === current) return true;
     onLeave(current);
     if (remember) history.push(current);
-    screen(current).hidden = true;
-    screen(name).hidden = false;
+    finishSlide();
+    const leaving = screen(current);
+    const rect = leaving.getBoundingClientRect(); // donde se ve ahora, con su scroll
     // En la barra de abajo manda el orden de los botones
     const tabs = ['home', 'search', 'settings'];
     const [from, to] = [tabs.indexOf(current), tabs.indexOf(name)];
-    slide(screen(name), from >= 0 && to >= 0 ? to < from : !remember);
+    leaving.hidden = true;
+    screen(name).hidden = false;
     current = name;
     mark();
     window.scrollTo(0, 0);
+    slide(leaving, rect, screen(name), from >= 0 && to >= 0 ? to < from : !remember);
     onEnter(name);
     return true;
   }
