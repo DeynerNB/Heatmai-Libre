@@ -46,8 +46,8 @@ public class AudioCaptureService extends Service {
             new NotificationChannel("audio", "Captura de audio", NotificationManager.IMPORTANCE_LOW);
         getSystemService(NotificationManager.class).createNotificationChannel(channel);
         Notification notification = new Notification.Builder(this, "audio")
-            .setContentTitle("Heatmai Libre escucha la música")
-            .setSmallIcon(R.mipmap.ic_launcher)
+            .setContentTitle("Heat Libre escucha la música")
+            .setSmallIcon(R.drawable.ic_heat_foreground)
             .build();
         startForeground(1, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION);
 

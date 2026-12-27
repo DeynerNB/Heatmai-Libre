@@ -1,4 +1,4 @@
-# Heatmai libre
+# Heat Libre
 
 App para usar la máquina Heatmai por Bluetooth (web y Android con Capacitor).
 

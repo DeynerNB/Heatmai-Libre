@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">Heatmai Libre</string>
-    <string name="title_activity_main">Heatmai Libre</string>
+    <string name="app_name">Heat Libre</string>
+    <string name="title_activity_main">Heat Libre</string>
     <string name="package_name">cr.deyner.heatmai</string>
     <string name="custom_url_scheme">cr.deyner.heatmai</string>
 </resources>

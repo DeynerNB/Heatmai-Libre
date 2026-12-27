@@ -1,14 +1,35 @@
+@font-face {
+  font-family: Montserrat; font-weight: 500; font-display: swap;
+  src: url(../fonts/montserrat-latin-500-normal.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+2000-206F;
+}
+@font-face {
+  font-family: Montserrat; font-weight: 500; font-display: swap;
+  src: url(../fonts/montserrat-latin-ext-500-normal.woff2) format('woff2');
+  unicode-range: U+0100-024F, U+1E00-1EFF;
+}
 :root {
-  --bg: #111418; --surface: #1b2027; --button: #2b333d; --text: #eee;
-  --muted: #9aa4b0; --accent: #1f6feb; --ok: #2ea043;
+  color-scheme: dark;
+  --bg-top: #0d010c;
+  --bg: #1b031a;
+  --secondary: #341e34;
+  --tertiary: #ffe7ff;
+  --text: #fff;
+  --muted: #c9b4c9;
+  --title: 28px;
+  --subtitle: 20px;
+  --body: 12px;
+  --tabs: 64px;
+  --safe-top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
+  --safe-bottom: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
 }
-* { box-sizing: border-box; }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html { background: var(--bg); }
 body {
-  max-width: 460px; margin: auto; padding: 14px;
-  padding-top: max(14px, var(--safe-area-inset-top, env(safe-area-inset-top)));
-  padding-bottom: max(14px, var(--safe-area-inset-bottom, env(safe-area-inset-bottom)));
-  background: var(--bg); color: var(--text); font-family: system-ui, sans-serif;
+  margin: 0; min-height: 100vh; color: var(--text); font: 500 var(--body) Montserrat, system-ui, sans-serif;
+  background: linear-gradient(to bottom, var(--bg-top) 0%, var(--bg) 30%) fixed;
 }
-h1 { font-size: 1.25rem; margin: 4px 0; }
-label { display: block; margin: 8px 0; }
-.muted { color: var(--muted); margin-bottom: 10px; }
+h1, h2 { font-weight: 500; margin: 16px 0 12px; }
+h1 { font-size: var(--title); }
+h2 { font-size: var(--subtitle); }
+[hidden] { display: none !important; }

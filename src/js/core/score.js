@@ -1,4 +1,4 @@
-// Puntuación: golpes a tiempo seguidos, y el récord de cada nivel
+// Puntuación: golpes a tiempo seguidos, y el récord de cada canción
 const KEY = 'heatmai.records';
 
 function loadRecords() {
@@ -6,10 +6,10 @@ function loadRecords() {
   catch { return {}; }
 }
 
-export const getRecord = level => loadRecords()[level] ?? 0;
+export const getRecord = song => loadRecords()[song] ?? 0;
 
-export function createScore(level) {
-  const previous = getRecord(level);
+export function createScore(song) {
+  const previous = getRecord(song);
   const score = { onTime: 0, early: 0, miss: 0, combo: 0, best: 0, record: previous, newRecord: false };
 
   score.add = result => {
@@ -20,7 +20,7 @@ export function createScore(level) {
     // Se guarda al momento, por si la sesión se corta
     score.record = score.best;
     score.newRecord = true;
-    try { localStorage.setItem(KEY, JSON.stringify({ ...loadRecords(), [level]: score.best })); } catch { /* sin almacenamiento */ }
+    try { localStorage.setItem(KEY, JSON.stringify({ ...loadRecords(), [song]: score.best })); } catch { /* sin almacenamiento */ }
   };
   return score;
 }

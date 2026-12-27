@@ -20,7 +20,8 @@ export function createSong({ player, liveTempo }) {
   return {
     // Lo que usa el juego para saber cuándo cae cada beat
     tempo: {
-      period: now => active.period(now),
+      // Con el video en pausa no hay beats
+      period: now => (player.id() && player.position() === null ? null : active.period(now)),
       nextBeat: from => active.nextBeat(from),
     },
     hasMap: () => Boolean(loadMap(player.id())),

@@ -3,70 +3,107 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <title>Heatmai libre</title>
+  <meta name="color-scheme" content="dark">
+  <title>Heat Libre</title>
   <link rel="stylesheet" href="css/base.css">
   <link rel="stylesheet" href="css/components.css">
-  <link rel="stylesheet" href="css/ring.css">
-  <link rel="stylesheet" href="css/training.css">
+  <link rel="stylesheet" href="css/screens.css">
 </head>
 <body>
-  <h1>Heatmai libre</h1>
-  <div id="status" class="muted">Desconectado</div>
-  <div class="row">
-    <button id="connect" class="primary">Conectar</button>
-    <button id="disconnect" data-needs-device disabled>Desconectar</button>
-  </div>
-  <p id="web-notice" class="muted" hidden>El juego con música está disponible en la app Android.</p>
-  <main id="game">
-    <form id="search" class="video-input">
-      <input id="query" type="search" placeholder="Buscar en YouTube o pegar enlace">
-      <button>Buscar</button>
+  <main id="screen-home" class="screen">
+    <img class="logo" src="img/logo.svg" alt="Heat Libre">
+    <h1 id="greeting">Bienvenido</h1>
+    <button id="connection" class="connection"><i class="dot"></i><span id="status">Desconectado</span><b id="connection-action">Conectar</b></button>
+    <h2>Recientes</h2>
+    <div id="recents" class="shelf"></div>
+    <h2>Favoritos</h2>
+    <div id="favorites" class="shelf"></div>
+  </main>
+
+  <main id="screen-search" class="screen" hidden>
+    <form id="search" class="search-bar">
+      <input id="query" type="search" aria-label="Buscar en YouTube o pegar enlace" placeholder="Buscar o pegar enlace">
+      <button class="round" aria-label="Buscar" data-icon="search"></button>
     </form>
-    <div id="results" class="results"></div>
-    <div id="player" class="player" hidden></div>
-    <div id="map" class="map muted" hidden><span id="map-status"></span><button id="map-delete">Borrar mapa</button></div>
-    <div class="stats">
-      <div><b id="combo">0</b>combo</div>
-      <div><b id="best">0</b>más largo</div>
-      <div><b id="record">0</b>récord</div>
+    <p id="search-status"></p>
+    <div id="results" class="grid"></div>
+  </main>
+
+  <main id="screen-player" class="screen" hidden>
+    <button id="back" class="bare" aria-label="Volver" data-icon="keyboard_arrow_left"></button>
+    <div class="song-head">
+      <h1 id="song-title">Canción</h1>
+      <button id="favorite" class="bare" aria-label="Favorito"></button>
     </div>
-    <div id="ring" class="ring"></div>
-    <label class="level">Nivel
-      <select id="level">
-        <option value="easy">Fácil</option><option value="medium">Medio</option><option value="hard">Difícil</option>
-      </select>
+    <div id="player" class="player"></div>
+    <label class="field">Dificultad:
+      <span class="select">
+        <select id="level">
+          <option value="easy">Fácil</option><option value="medium">Medio</option><option value="hard">Difícil</option>
+        </select>
+        <span data-icon="keyboard_arrow_down"></span>
+      </span>
     </label>
-    <label class="level">Anticipación: <b id="offset-value">0</b> ms
+    <p>Historial:</p>
+    <div class="scores">
+      <div>Puntaje<b id="score">0</b></div>
+      <div>Max. Puntaje<b id="record">0</b></div>
+    </div>
+    <p id="notice" class="notice" role="status"></p>
+    <label class="slider">Anticipación: <span id="offset-value">0</span> ms
       <input id="offset" type="range" min="-400" max="400" step="25" value="0">
     </label>
-    <div class="meter"><div id="audio-level"></div></div>
-    <p class="muted">Tempo: <b id="audio-bpm">–</b> BPM · Carga un video o pon música en YouTube</p>
-    <button id="play" class="primary block" data-needs-device disabled>Jugar con música</button>
-    <section id="summary" class="summary" hidden></section>
+    <div class="map"><span id="map-status"></span><button id="map-delete" hidden>Borrar mapa</button></div>
+    <button id="play" class="round fab" aria-label="Jugar"></button>
   </main>
-  <details id="key-settings">
-    <summary>Clave de YouTube</summary>
-    <div class="video-input"><input id="api-key" type="password" placeholder="Clave de API" autocomplete="off"></div>
-  </details>
-  <details>
-    <summary>Laboratorio y calibración</summary>
-    <div class="row"><button id="calibrate" data-needs-device disabled>Calibrar (no golpees)</button></div>
-    <pre id="calibration" class="log"></pre>
-    <div class="row">
-      <button id="lab-light-mode" data-needs-device disabled>Modo luces</button>
-      <button id="lab-free-mode" data-needs-device disabled>Modo libre</button>
-    </div>
-    <label>Duración <select id="lab-duration">
-      <option value="37">25 (hex)</option><option value="72" selected>48 (hex)</option><option value="255">FF (hex)</option>
-    </select></label>
-    <div id="lab-points" class="points"></div>
-    <pre id="lab-report" class="log">Sin reporte todavía</pre>
-  </details>
-  <details>
-    <summary>Registro</summary>
-    <button id="copy-log">Copiar registro</button>
-    <pre id="log" class="log"></pre>
-  </details>
+
+  <main id="screen-settings" class="screen" hidden>
+    <h1>Ajustes</h1>
+    <h2>Preferencias</h2>
+    <details>
+      <summary>Nombre de usuario</summary>
+      <input id="user-name" type="text" maxlength="30" autocomplete="off">
+    </details>
+    <details>
+      <summary>Dificultad por default</summary>
+      <span class="select">
+        <select id="default-level">
+          <option value="easy">Fácil</option><option value="medium">Medio</option><option value="hard">Difícil</option>
+        </select>
+        <span data-icon="keyboard_arrow_down"></span>
+      </span>
+    </details>
+    <h2>Desarrollo</h2>
+    <details>
+      <summary>Lab y calibración</summary>
+      <button id="calibrate" data-needs-device disabled>Calibrar (no golpees)</button>
+      <pre id="calibration" class="log"></pre>
+      <div class="row">
+        <button id="lab-light-mode" data-needs-device disabled>Modo luces</button>
+        <button id="lab-free-mode" data-needs-device disabled>Modo libre</button>
+      </div>
+      <label>Duración <select id="lab-duration">
+        <option value="37">25 (hex)</option><option value="72" selected>48 (hex)</option><option value="255">FF (hex)</option>
+      </select></label>
+      <div id="lab-points" class="row"></div>
+      <pre id="lab-report" class="log">Sin reporte todavía</pre>
+    </details>
+    <details>
+      <summary>Registro</summary>
+      <button id="copy-log">Copiar registro</button>
+      <pre id="log" class="log"></pre>
+    </details>
+    <details id="key-settings">
+      <summary>Clave de YouTube</summary>
+      <input id="api-key" type="password" placeholder="Clave de API" autocomplete="off">
+    </details>
+  </main>
+
+  <nav class="tabs">
+    <button data-screen="home" aria-label="Inicio" data-icon="home"></button>
+    <button data-screen="search" aria-label="Buscar" data-icon="search" class="round"></button>
+    <button data-screen="settings" aria-label="Ajustes" data-icon="settings"></button>
+  </nav>
   <script type="module" src="js/main.js"></script>
 </body>
 </html>

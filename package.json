@@ -11,10 +11,13 @@
   "dependencies": {
     "@capacitor-community/bluetooth-le": "^9.0.0",
     "@capacitor/android": "^9.2.1",
+    "@capacitor/app": "^9.0.3",
     "@capacitor/core": "^9.2.1"
   },
   "devDependencies": {
     "@capacitor/cli": "^9.2.1",
+    "@fontsource/montserrat": "^6.0.0",
+    "@material-design-icons/svg": "^0.14.15",
     "esbuild": "^0.28.2"
   }
 }

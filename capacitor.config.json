@@ -1,5 +1,7 @@
 {
   "appId": "cr.deyner.heatmai",
-  "appName": "Heatmai Libre",
-  "webDir": "www"
+  "appName": "Heat Libre",
+  "webDir": "www",
+  "android": { "backgroundColor": "#0D010C" },
+  "plugins": { "SystemBars": { "style": "DARK" } }
 }

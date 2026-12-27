@@ -14,10 +14,19 @@ function loadApi() {
   return api;
 }
 
-export function createPlayer({ onEnded, onLoad, log }) {
+// Estados del IFrame API que le importan al juego
+const STATES = { 0: 'ended', 1: 'playing', 2: 'paused' };
+
+export function createPlayer({ onState, onInfo, log }) {
   let ready = null; // promesa del reproductor ya listo
   let player = null;
   let current = null; // video cargado
+
+  // El título llega cuando YouTube ya cargó el video
+  function info() {
+    const data = player?.getVideoData?.();
+    if (data?.video_id === current) onInfo(current, data.title);
+  }
 
   async function create(id) {
     const YT = await loadApi();
@@ -27,12 +36,14 @@ export function createPlayer({ onEnded, onLoad, log }) {
     frame.allow = 'autoplay; encrypted-media; picture-in-picture';
     frame.src = `https://www.youtube.com/embed/${id}?enablejsapi=1&playsinline=1&rel=0&origin=${encodeURIComponent(location.origin)}`;
     $('player').replaceChildren(frame);
-    $('player').hidden = false;
     return new Promise(resolve => {
       const created = new YT.Player(frame, {
         events: {
-          onReady: () => { player = created; resolve(created); },
-          onStateChange: event => { if (event.data === YT.PlayerState.ENDED) onEnded(); },
+          onReady: () => { player = created; resolve(created); info(); },
+          onStateChange: event => {
+            info();
+            if (event.data in STATES) onState(STATES[event.data]);
+          },
           onError: event => log('YouTube: error ' + event.data),
         },
       });
@@ -42,11 +53,11 @@ export function createPlayer({ onEnded, onLoad, log }) {
   return {
     async load(id) {
       current = id;
-      onLoad(id);
       try {
         if (ready) return (await ready).cueVideoById(id);
         ready = create(id);
-        await ready;
+        const created = await ready;
+        if (current !== id) created.cueVideoById(current);
       } catch (error) {
         ready = null;
         current = null;
@@ -57,6 +68,8 @@ export function createPlayer({ onEnded, onLoad, log }) {
     // Segundos del video, o null si no está sonando
     position: () => (player?.getPlayerState() === 1 ? player.getCurrentTime() : null),
     duration: () => player?.getDuration() ?? 0,
+    pause() { if (player?.getPlayerState() === 1) player.pauseVideo(); },
+    resume() { player?.playVideo(); },
     restart() {
       player?.seekTo(0, true);
       player?.playVideo();
