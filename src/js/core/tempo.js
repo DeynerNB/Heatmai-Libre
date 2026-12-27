@@ -1,4 +1,5 @@
 // Estima el tempo a partir de los beats detectados, para adelantarse a ellos
+// Solo mira los últimos beats: menos beats sigue antes los cambios, más aguanta el ruido
 const MIN = 333; // 180 BPM
 const MAX = 750; // 80 BPM
 const TOLERANCE = 25;
@@ -14,7 +15,7 @@ function fold(interval) {
   return interval * 2 >= MIN && interval * 2 < MAX ? interval * 2 : null;
 }
 
-export function createTempo(size = 16) {
+export function createTempo(size = 10) {
   let beats = [];
   let period = null;
   let anchor = 0;

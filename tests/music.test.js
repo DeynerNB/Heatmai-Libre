@@ -51,3 +51,11 @@ test('al pausar deja de haber tempo y luego se vuelve a medir', () => {
   tempo.hear(8000);
   assert.equal(tempo.period(8000), null);
 });
+
+test('sigue un cambio de velocidad en pocos segundos', () => {
+  const tempo = createTempo();
+  let time = 0;
+  for (let i = 0; i < 20; i++) tempo.add(time += 500);
+  for (let i = 0; i < 8; i++) tempo.add(time += 430);
+  assert.ok(Math.abs(tempo.period(time) - 430) < 10);
+});
