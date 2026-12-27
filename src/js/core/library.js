@@ -1,7 +1,7 @@
 // Canciones recientes y favoritas
 import { getSetting, setSetting } from './settings.js';
 
-const RECENTS = 10;
+const RECENTS = 20;
 
 function load() {
   try { return { songs: {}, recents: [], favorites: [], ...JSON.parse(getSetting('library', '{}')) }; }

@@ -5,6 +5,12 @@ export function createRouter({ canLeave, onLeave, onEnter }) {
   let current = 'home';
   const history = [];
 
+  // La pantalla nueva entra desde la derecha; al volver, desde la izquierda.
+  // Se anima `left`: con transform, los botones fijos de la pantalla saltarían
+  function slide(element, fromLeft) {
+    element.animate([{ left: fromLeft ? '-100%' : '100%' }, { left: '0' }], { duration: 250, easing: 'ease-out' });
+  }
+
   async function show(name, { remember = true } = {}) {
     if (name === current) return true;
     if (!await canLeave(current)) return false;
@@ -13,6 +19,10 @@ export function createRouter({ canLeave, onLeave, onEnter }) {
     if (remember) history.push(current);
     screen(current).hidden = true;
     screen(name).hidden = false;
+    // En la barra de abajo manda el orden de los botones
+    const tabs = ['home', 'search', 'settings'];
+    const [from, to] = [tabs.indexOf(current), tabs.indexOf(name)];
+    slide(screen(name), from >= 0 && to >= 0 ? to < from : !remember);
     current = name;
     mark();
     window.scrollTo(0, 0);
