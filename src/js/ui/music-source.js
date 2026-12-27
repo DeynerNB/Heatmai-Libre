@@ -1,4 +1,5 @@
 // Captura de la música que suena en el teléfono (solo en la app Android)
+import { notify } from './dialog.js';
 import { AudioCapture } from '../native/audio-capture.js';
 import { createTempo } from '../core/tempo.js';
 
@@ -28,7 +29,7 @@ export function createMusicSource({ log, onBeat, onStopped }) {
         listening = true;
       } catch (error) {
         log('Audio: ' + error.message);
-        alert('No se pudo capturar el audio: ' + error.message);
+        notify('No se pudo capturar el audio: ' + error.message);
       }
       return listening;
     },

@@ -15,6 +15,7 @@ import { createPlayScreen } from './screens/play.js';
 import { createSearch } from './screens/search.js';
 import { createSettings } from './screens/settings.js';
 import { $ } from './ui/dom.js';
+import { ask, closeDialog, notify } from './ui/dialog.js';
 import { applyIcons } from './ui/icons.js';
 import { createLog } from './ui/log.js';
 import { createMusicSource } from './ui/music-source.js';
@@ -40,7 +41,10 @@ const connection = createConnection({
     settings.cancel();
   },
 });
-play = createPlayScreen({ machine, source, send, log, isConnected: connection.isConnected });
+play = createPlayScreen({
+  machine, source, send, log, isConnected: connection.isConnected,
+  onRepeat: () => router.show('player'),
+});
 settings = createSettings({
   machine,
   log,
@@ -49,9 +53,9 @@ settings = createSettings({
 
 const editor = createEditor({ log });
 const maps = createMaps({
-  onEdit(id) {
+  async onEdit(id) {
     play.stop();
-    if (router.show('editor')) editor.open(id);
+    if (await router.show('editor')) editor.open(id);
   },
 });
 
@@ -65,8 +69,8 @@ const router = createRouter({
   },
 });
 
-function openSong(song) {
-  if (router.show('player')) play.open(song);
+async function openSong(song) {
+  if (await router.show('player')) play.open(song);
 }
 
 createSearch({ onPick: openSong });
@@ -74,10 +78,10 @@ $('back').onclick = () => router.back();
 $('now-playing').onclick = () => router.show('player');
 $('maps-back').onclick = $('editor-back').onclick = () => router.back();
 $('open-maps').onclick = () => router.show('maps');
-$('delete-maps').onclick = () => {
+$('delete-maps').onclick = async () => {
   const count = listMaps().length;
-  if (!count) return alert('No hay mapas guardados');
-  if (!confirm(`¿Borrar los ${count} mapas guardados? No se puede deshacer.`)) return;
+  if (!count) return notify('No hay mapas guardados');
+  if (!await ask(`¿Borrar los ${count} mapas guardados? No se puede deshacer.`, 'Borrar')) return;
   play.finish();
   listMaps().forEach(deleteMap);
   play.refresh();
@@ -90,10 +94,13 @@ if (native) {
   SharedLink.addListener('shared', ({ text }) => {
     const id = videoId(text);
     if (id) openSong({ id });
-    else alert('Eso no es un video de YouTube');
+    else notify('Eso no es un video de YouTube');
   });
   // Botón atrás del teléfono
-  App.addListener('backButton', () => { if (!router.back()) App.minimizeApp(); });
+  App.addListener('backButton', () => {
+    if (closeDialog() || play.cancelCountdown()) return;
+    if (!router.back()) App.minimizeApp();
+  });
 }
 
 renderHome(openSong);

@@ -9,11 +9,15 @@ import { LEVELS } from '../modes/levels.js';
 import { createMusicMode } from '../modes/music.js';
 import { createSong } from '../modes/song.js';
 import { thumbnail } from '../ui/cards.js';
+import { createCountdown } from '../ui/countdown.js';
+import { notify } from '../ui/dialog.js';
 import { $ } from '../ui/dom.js';
+import { hitFeedback } from '../ui/feedback.js';
 import { setIcon } from '../ui/icons.js';
 import { createPlayer } from '../ui/player.js';
+import { showSummary } from '../ui/summary.js';
 
-export function createPlayScreen({ machine, source, send, log, isConnected }) {
+export function createPlayScreen({ machine, source, send, log, isConnected, onRepeat }) {
   let videoId = null;
   let game = 'idle'; // 'idle' | 'starting' | 'running'
   let videoState = 'paused';
@@ -31,9 +35,12 @@ export function createPlayScreen({ machine, source, send, log, isConnected }) {
     onTargets: () => {},
     onResult({ result }) {
       score.add(result);
+      hitFeedback(result);
       render();
     },
   });
+
+  const countdown = createCountdown({ onCancel: () => finish() });
 
   const away = () => $('screen-player').hidden;
   // Hay algo que continuar: una partida (aunque esté en pausa) o el video sonando
@@ -65,8 +72,8 @@ export function createPlayScreen({ machine, source, send, log, isConnected }) {
 
   async function start() {
     if (game !== 'idle' || !videoId || !player.id()) return;
-    if (!source) return alert('El juego solo funciona en la app Android');
-    if (!isConnected()) return alert('Conecta la máquina desde Inicio');
+    if (!source) return notify('El juego solo funciona en la app Android');
+    if (!isConnected()) return notify('Conecta la máquina desde Inicio');
     const mine = ++attempt;
     game = 'starting';
     $('notice').textContent = '';
@@ -74,9 +81,12 @@ export function createPlayScreen({ machine, source, send, log, isConnected }) {
     render();
     // Con mapa no hace falta escuchar el audio
     const ready = song.hasMap() || await source.start();
-    if (ready && mine === attempt) await send(machine.startLightMode());
     if (mine !== attempt) return;
-    if (!ready) {
+    if (ready) {
+      if (!await countdown.run() || mine !== attempt) return;
+      await send(machine.startLightMode());
+      if (mine !== attempt) return;
+    } else {
       game = 'idle';
       return render();
     }
@@ -90,27 +100,37 @@ export function createPlayScreen({ machine, source, send, log, isConnected }) {
     render();
   }
 
-  function finish() {
+  // summary: solo cuando la partida la termina la canción o el jugador
+  function finish({ summary = false } = {}) {
     if (game === 'idle') return;
     const running = game === 'running';
     game = 'idle';
     attempt++;
+    videoState = 'paused';
+    countdown.cancel();
     music.stop();
     const newMap = running && song.stop();
     player.pause();
     keepAwake(false);
     if (running) {
       send(machine.stop());
-      $('notice').textContent = [score.newRecord && '¡Nuevo récord!', newMap && 'Mapa de la canción guardado']
-        .filter(Boolean).join(' · ');
     }
     render();
+    if (running && summary) offerRepeat(newMap);
+  }
+
+  async function offerRepeat(newMap) {
+    const played = videoId;
+    const title = getSong(played).title || 'Canción';
+    if (await showSummary({ title, score, newMap }) !== 'repeat' || played !== videoId) return;
+    await onRepeat();
+    start();
   }
 
   // Lo que pasa en el video (también con sus propios controles)
   function onState(state) {
     if (game === 'starting') return;
-    if (state === 'ended') return finish();
+    if (state === 'ended') return finish({ summary: true });
     videoState = state;
     if (state === 'playing' && game === 'idle' && !$('screen-player').hidden && isConnected() && source) start();
     render();
@@ -124,7 +144,7 @@ export function createPlayScreen({ machine, source, send, log, isConnected }) {
   $('play').onclick = () => {
     if (game === 'idle') return start();
     if (videoState === 'paused') return player.resume();
-    finish();
+    finish({ summary: true });
   };
   $('favorite').onclick = () => {
     if (!videoId) return;
@@ -157,6 +177,12 @@ export function createPlayScreen({ machine, source, send, log, isConnected }) {
     // Al salir de la pantalla la canción y la partida siguen
     refresh: render,
     finish,
+    // Botón atrás durante la cuenta: la cancela; false si no la había
+    cancelCountdown() {
+      if (!countdown.running()) return false;
+      finish();
+      return true;
+    },
     // Para cuando otra pantalla necesita el audio o la máquina
     stop() {
       finish();

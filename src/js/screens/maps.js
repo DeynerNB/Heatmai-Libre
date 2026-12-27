@@ -2,6 +2,7 @@
 import { deleteMap, isEdited, listMaps, loadMap } from '../core/beat-map.js';
 import { getSong } from '../core/library.js';
 import { thumbnail } from '../ui/cards.js';
+import { ask } from '../ui/dialog.js';
 import { $ } from '../ui/dom.js';
 
 export function createMaps({ onEdit }) {
@@ -25,8 +26,8 @@ export function createMaps({ onEdit }) {
       open.append(image, text);
       open.onclick = () => onEdit(id);
       remove.textContent = 'Eliminar';
-      remove.onclick = () => {
-        if (!confirm(`¿Eliminar el mapa de "${title}"?`)) return;
+      remove.onclick = async () => {
+        if (!await ask(`¿Eliminar el mapa de "${title}"?`, 'Eliminar')) return;
         deleteMap(id);
         render();
       };

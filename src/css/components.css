@@ -33,3 +33,19 @@ svg { width: 1.5rem; height: 1.5rem; fill: currentColor; display: block; }
 .tabs button:active, .bare:active, .round:active, .now-playing:active { scale: .9; filter: brightness(.85); }
 .tabs button:not(.round):active, .bare:active { background-color: rgb(255 231 255 / .18); }
 .bare { border-radius: 999px; }
+
+/* Avisos */
+.modal { position: fixed; inset: 0; z-index: 5; display: grid; place-items: center; padding: 1.5rem; background: rgb(0 0 0 / .65); }
+.sheet { width: 100%; max-width: 22rem; max-height: 100%; overflow: auto; padding: 1.25rem; border-radius: 1rem; background: var(--bg); border: .0625rem solid var(--secondary); text-align: center; font-size: .875rem; }
+.sheet h2 { margin-top: 0; }
+.sheet .row { justify-content: center; margin: 1rem 0 0; }
+.sheet .row button { flex: 1; }
+.sheet button.primary { background: var(--tertiary); color: var(--bg); }
+.muted { color: var(--muted); }
+.big { display: block; font-size: 4rem; font-weight: 500; }
+.record { color: #5fd38d; }
+
+/* Cuenta regresiva y reacción al golpe */
+.countdown { position: fixed; inset: 0; z-index: 4; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1rem; background: rgb(13 1 12 / .8); }
+#countdown-number { font-size: 10rem; line-height: 1; }
+#flash { position: fixed; inset: 0; z-index: 3; pointer-events: none; opacity: 0; box-shadow: inset 0 0 2.5rem .5rem currentColor; }

@@ -1,4 +1,6 @@
 // Reproductor de YouTube dentro de la app (IFrame Player API)
+import { notify } from './dialog.js';
+
 let api = null;
 
 function loadApi() {
@@ -59,7 +61,7 @@ export function createPlayer({ element, onState, onInfo, log }) {
       } catch (error) {
         ready = null;
         current = null;
-        alert(error.message);
+        notify(error.message);
       }
     },
     id: () => (player ? current : null),

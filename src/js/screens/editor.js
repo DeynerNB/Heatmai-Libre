@@ -2,6 +2,7 @@
 import { createVideoClock, isEdited, loadMap, saveChart } from '../core/beat-map.js';
 import { assignZones, conflict } from '../core/chart.js';
 import { getSong } from '../core/library.js';
+import { ask } from '../ui/dialog.js';
 import { $ } from '../ui/dom.js';
 import { setIcon } from '../ui/icons.js';
 import { createPlayer } from '../ui/player.js';
@@ -130,7 +131,7 @@ export function createEditor({ log }) {
       follow();
     },
     // false si el usuario decide no perder sus cambios
-    canLeave: () => !dirty || confirm('¿Salir sin guardar los cambios?'),
+    canLeave: () => !dirty || ask('¿Salir sin guardar los cambios?', 'Salir'),
     leave() {
       dirty = false;
       cancelAnimationFrame(frame);

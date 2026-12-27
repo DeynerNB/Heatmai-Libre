@@ -5,9 +5,10 @@ export function createRouter({ canLeave, onLeave, onEnter }) {
   let current = 'home';
   const history = [];
 
-  function show(name, { remember = true } = {}) {
+  async function show(name, { remember = true } = {}) {
     if (name === current) return true;
-    if (!canLeave(current)) return false;
+    if (!await canLeave(current)) return false;
+    if (name === current) return true;
     onLeave(current);
     if (remember) history.push(current);
     screen(current).hidden = true;
@@ -37,7 +38,7 @@ export function createRouter({ canLeave, onLeave, onEnter }) {
     back() {
       const previous = history.at(-1);
       if (!previous) return false;
-      if (show(previous, { remember: false })) history.pop();
+      show(previous, { remember: false }).then(left => left && history.pop());
       return true;
     },
   };
