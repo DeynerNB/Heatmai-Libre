@@ -1,6 +1,7 @@
 // Punto de entrada: une la máquina y las pantallas.
 import { App } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
+import { favorites } from './core/library.js';
 import { videoId } from './core/video-id.js';
 import { BluetoothTransport } from './device/bluetooth.js';
 import { Heatmai } from './device/heatmai.js';
@@ -74,6 +75,11 @@ async function openSong(song) {
 }
 
 createSearch({ onPick: openSong });
+$('mode-favorites').onclick = async () => {
+  const ids = favorites().map(song => song.id);
+  if (!ids.length) return notify('Todavía no tienes favoritos: toca el corazón de una canción');
+  if (await router.show('player')) play.playQueue(ids);
+};
 $('back').onclick = () => router.back();
 $('now-playing').onclick = () => router.show('player');
 $('maps-back').onclick = $('editor-back').onclick = () => router.back();

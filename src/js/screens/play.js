@@ -2,6 +2,7 @@
 import { deleteMap, isEdited, loadMap } from '../core/beat-map.js';
 import { loadTravelTimes } from '../core/calibration.js';
 import { describeSong, getSong, isFavorite, openSong, toggleFavorite } from '../core/library.js';
+import { createQueue } from '../core/queue.js';
 import { createScore, getRecord } from '../core/score.js';
 import { getSetting, setSetting } from '../core/settings.js';
 import { keepAwake } from '../core/wake-lock.js';
@@ -23,6 +24,8 @@ export function createPlayScreen({ machine, source, send, log, isConnected, onRe
   let videoState = 'paused';
   let score = null;
   let attempt = 0; // para descartar un arranque que se canceló
+  let queue = null; // solo en el modo Favoritos
+  let turn = 0; // para descartar un cambio de canción que ya quedó atrás
 
   const offset = () => Number($('offset').value);
   const travel = () => loadTravelTimes()[LEVELS[$('level').value].duration];
@@ -55,6 +58,13 @@ export function createPlayScreen({ machine, source, send, log, isConnected, onRe
 
   function render() {
     renderMini();
+    $('queue').hidden = !queue;
+    if (queue) {
+      $('queue-previous').disabled = !queue.hasPrevious() || game === 'starting';
+      $('queue-next').disabled = !queue.hasNext() || game === 'starting';
+      $('queue-shuffle').setAttribute('aria-pressed', queue.shuffled());
+      $('queue-position').textContent = `${queue.position()} de ${queue.size}`;
+    }
     $('song-title').textContent = (videoId && getSong(videoId).title) || 'Canción';
     setIcon($('favorite'), videoId && isFavorite(videoId) ? 'favorite' : 'favorite_border');
     $('score').textContent = score?.best ?? 0;
@@ -127,10 +137,34 @@ export function createPlayScreen({ machine, source, send, log, isConnected, onRe
     start();
   }
 
+  function select(id, title) {
+    videoId = id;
+    score = null;
+    videoState = 'paused';
+    $('notice').textContent = '';
+    openSong(id, title);
+    render();
+    return player.load(id);
+  }
+
+  // Cambia a otra canción de la cola y la pone a sonar (y a jugar, si se puede)
+  async function playQueued(id) {
+    finish();
+    const mine = ++turn;
+    await select(id);
+    if (mine !== turn) return;
+    if (source && isConnected()) return start();
+    player.resume();
+  }
+
   // Lo que pasa en el video (también con sus propios controles)
   function onState(state) {
     if (game === 'starting') return;
-    if (state === 'ended') return finish({ summary: true });
+    if (state === 'ended') {
+      if (!queue?.hasNext()) return finish({ summary: true });
+      // Entre canciones de la cola no se muestra resumen, para no cortar el juego
+      return playQueued(queue.next());
+    }
     videoState = state;
     if (state === 'playing' && game === 'idle' && !$('screen-player').hidden && isConnected() && source) start();
     render();
@@ -152,6 +186,9 @@ export function createPlayScreen({ machine, source, send, log, isConnected, onRe
     render();
   };
   $('map-delete').onclick = () => { finish(); deleteMap(videoId); render(); };
+  $('queue-next').onclick = () => { const id = queue?.next(); if (id) playQueued(id); };
+  $('queue-previous').onclick = () => { const id = queue?.previous(); if (id) playQueued(id); };
+  $('queue-shuffle').onclick = () => { queue?.toggleShuffle(); render(); };
   $('level').value = getSetting('level', 'easy');
   $('offset').value = getSetting('offset', 0);
   $('offset-value').textContent = offset();
@@ -162,17 +199,19 @@ export function createPlayScreen({ machine, source, send, log, isConnected, onRe
   };
 
   return {
+    // Modo Favoritos: reproduce las canciones una tras otra
+    playQueue(ids) {
+      queue = createQueue(ids);
+      return playQueued(queue.current());
+    },
     open({ id, title }) {
+      // Elegir una canción aparte sale de la cola
+      queue = null;
+      turn++;
       // Volver a la canción en curso no la reinicia
       if (id === videoId && active()) return render();
       finish();
-      videoId = id;
-      score = null;
-      videoState = 'paused';
-      $('notice').textContent = '';
-      openSong(id, title);
-      render();
-      player.load(id);
+      select(id, title);
     },
     // Al salir de la pantalla la canción y la partida siguen
     refresh: render,

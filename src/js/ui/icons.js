@@ -10,8 +10,12 @@ import playArrow from '@material-design-icons/svg/outlined/play_arrow.svg';
 import search from '@material-design-icons/svg/outlined/search.svg';
 import settings from '@material-design-icons/svg/outlined/settings.svg';
 import stop from '@material-design-icons/svg/outlined/stop.svg';
+import shuffle from '@material-design-icons/svg/outlined/shuffle.svg';
+import skipNext from '@material-design-icons/svg/outlined/skip_next.svg';
+import skipPrevious from '@material-design-icons/svg/outlined/skip_previous.svg';
 
 const ICONS = {
+  shuffle, skip_next: skipNext, skip_previous: skipPrevious,
   favorite, favorite_border: favoriteBorder, home, pause, search, settings, stop, play_arrow: playArrow,
   keyboard_arrow_down: arrowDown, keyboard_arrow_left: arrowLeft, keyboard_arrow_right: arrowRight,
 };

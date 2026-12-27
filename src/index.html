@@ -14,6 +14,10 @@
     <img class="logo" src="img/logo.svg" alt="Heat Libre">
     <h1 id="greeting">Bienvenido</h1>
     <button id="connection" class="connection"><i class="dot"></i><span id="status">Desconectado</span><b id="connection-action">Conectar</b></button>
+    <h2>Modos de juego</h2>
+    <div class="modes">
+      <button id="mode-favorites" class="mode"><span data-icon="favorite"></span>Favoritos</button>
+    </div>
     <h2>Recientes</h2>
     <div id="recents" class="shelf"></div>
     <h2>Favoritos</h2>
@@ -39,6 +43,12 @@
       <button id="favorite" class="bare" aria-label="Favorito"></button>
     </div>
     <div id="player" class="player"></div>
+    <div id="queue" class="queue" hidden>
+      <button id="queue-shuffle" class="bare" aria-label="Al azar" data-icon="shuffle"></button>
+      <button id="queue-previous" class="bare" aria-label="Anterior" data-icon="skip_previous"></button>
+      <button id="queue-next" class="bare" aria-label="Siguiente" data-icon="skip_next"></button>
+      <span id="queue-position"></span>
+    </div>
     <label class="field">Dificultad:
       <span class="select">
         <select id="level">
