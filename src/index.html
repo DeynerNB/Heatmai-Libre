@@ -10,6 +10,8 @@
   <link rel="stylesheet" href="css/screens.css">
 </head>
 <body>
+  <!-- Recorta lo que se sale al deslizar, para que el teléfono no agrande la vista -->
+  <div id="screens">
   <main id="screen-home" class="screen">
     <img class="logo" src="img/logo.svg" alt="Heat Libre">
     <h1 id="greeting">Bienvenido</h1>
@@ -150,6 +152,7 @@
     <p id="editor-message" class="notice" role="status"></p>
     <p class="hint">Toca una línea para agregar un beat. Toca un beat para elegirlo o arrástralo para moverlo.</p>
   </main>
+  </div>
 
   <button id="now-playing" class="now-playing" aria-label="Volver a la canción en curso" hidden>
     <img id="now-playing-image" alt="">

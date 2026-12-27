@@ -1,3 +1,4 @@
+#screens { position: relative; overflow: clip; min-height: 100vh; }
 .screen {
   position: relative; max-width: 28.75rem; margin: auto;
   padding: calc(var(--safe-top) + .875rem) 1rem calc(var(--tabs) + var(--safe-bottom) + 2rem);
