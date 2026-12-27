@@ -5,7 +5,7 @@ import { $ } from './dom.js';
 
 const SOUND = 0.005; // por debajo se considera silencio
 
-export function createMusicSource({ log, onStopped }) {
+export function createMusicSource({ log, onBeat, onStopped }) {
   const tempo = createTempo();
   const meter = $('audio-level').parentElement;
   let listening = false;
@@ -21,7 +21,7 @@ export function createMusicSource({ log, onStopped }) {
     $('audio-level').style.width = `${Math.min(100, level * 300)}%`;
     const now = performance.now();
     if (level > SOUND) tempo.hear(now);
-    if (beat) tempo.add(now);
+    if (beat) { tempo.add(now); onBeat(now); }
     const period = tempo.period(now);
     $('audio-bpm').textContent = period ? Math.round(60000 / period) : '–';
     if (!beat) return;

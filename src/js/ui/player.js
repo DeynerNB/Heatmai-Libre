@@ -14,9 +14,10 @@ function loadApi() {
   return api;
 }
 
-export function createPlayer({ onEnded, log }) {
+export function createPlayer({ onEnded, onLoad, log }) {
   let ready = null; // promesa del reproductor ya listo
   let player = null;
+  let current = null; // video cargado
 
   async function create(id) {
     const YT = await loadApi();
@@ -40,15 +41,25 @@ export function createPlayer({ onEnded, log }) {
 
   return {
     async load(id) {
+      current = id;
+      onLoad(id);
       try {
         if (ready) return (await ready).cueVideoById(id);
         ready = create(id);
         await ready;
       } catch (error) {
         ready = null;
+        current = null;
         alert(error.message);
       }
     },
-    play() { player?.playVideo(); },
+    id: () => (player ? current : null),
+    // Segundos del video, o null si no está sonando
+    position: () => (player?.getPlayerState() === 1 ? player.getCurrentTime() : null),
+    duration: () => player?.getDuration() ?? 0,
+    restart() {
+      player?.seekTo(0, true);
+      player?.playVideo();
+    },
   };
 }

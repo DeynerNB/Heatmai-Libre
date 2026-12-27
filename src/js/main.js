@@ -9,6 +9,8 @@ import { NativeTransport } from './device/native-bluetooth.js';
 import { createCalibration } from './modes/calibrate.js';
 import { LEVELS } from './modes/levels.js';
 import { createMusicMode } from './modes/music.js';
+import { createSong } from './modes/song.js';
+import { deleteMap, loadMap } from './core/beat-map.js';
 import { $ } from './ui/dom.js';
 import { createLab } from './ui/lab.js';
 import { createLog } from './ui/log.js';
@@ -31,6 +33,8 @@ let score = null; // puntuación de la partida actual
 let source = null; // solo en Android
 let music = null;
 let player = null;
+let song = null;
+let videoLoaded = null;
 
 const send = promise => promise.catch(error => log('Error: ' + error.message));
 const offset = () => Number($('offset').value);
@@ -40,6 +44,13 @@ function render() {
   $('combo').textContent = score?.combo ?? 0;
   $('best').textContent = score?.best ?? 0;
   $('record').textContent = score?.record ?? getRecord($('level').value);
+}
+
+function showMap() {
+  const saved = videoLoaded && loadMap(videoLoaded);
+  $('map').hidden = !videoLoaded;
+  $('map-status').textContent = saved ? 'Mapa guardado' : 'Sin mapa: juega la canción completa para crearlo';
+  $('map-delete').hidden = !saved;
 }
 
 function setPlaying(on) {
@@ -58,6 +69,8 @@ function halt() {
 function finish() {
   if (!playing) return;
   halt();
+  const newMap = song?.stop();
+  showMap();
   send(machine.stop());
   if (!score) return; // se canceló antes de empezar
   showSummary($('summary'), {
@@ -68,13 +81,15 @@ function finish() {
       ['A tiempo', score.onTime],
       ['Adelantados', score.early],
       ['Fallados', score.miss],
+      ...(newMap ? [['Mapa de la canción', 'guardado']] : []),
     ],
   });
 }
 
 async function play() {
   if (playing) return finish();
-  if (!await source.start()) return;
+  // Con mapa no hace falta escuchar el audio
+  if (!song.hasMap() && !await source.start()) return;
   halt();
   setPlaying(true);
   score = null;
@@ -84,8 +99,8 @@ async function play() {
   if (!playing) return;
   const level = LEVELS[$('level').value];
   score = createScore($('level').value);
+  song.start(); // si hay un video cargado, arranca desde el principio
   music.start({ level, travelMs: travel(), lead: travel() + offset() });
-  player.play(); // si hay un video cargado, arranca solo
   render();
 }
 
@@ -170,17 +185,23 @@ $('offset').oninput = () => {
 };
 
 if (native) {
-  player = createPlayer({ onEnded: finish, log });
+  player = createPlayer({
+    onEnded: finish,
+    onLoad: id => { videoLoaded = id; showMap(); },
+    log,
+  });
   const search = createSearch({ onPick: id => { finish(); player.load(id); } });
   SharedLink.addListener('shared', ({ text }) => {
     const id = videoId(text);
     if (id) search.pick(id);
     else alert('Eso no es un video de YouTube');
   });
-  source = createMusicSource({ log, onStopped: finish });
+  source = createMusicSource({ log, onBeat: now => song.beat(now), onStopped: finish });
+  $('map-delete').onclick = () => { finish(); deleteMap(videoLoaded); showMap(); };
+  song = createSong({ player, liveTempo: source.tempo });
   music = createMusicMode({
     light: (zone, duration) => send(machine.lightZone(zone, duration)),
-    tempo: source.tempo,
+    tempo: song.tempo,
     onTargets: zones => ring.targets(zones),
     onResult({ zone, result }) {
       score.add(result);
