@@ -76,6 +76,13 @@
         <span data-icon="keyboard_arrow_down"></span>
       </span>
     </details>
+    <details>
+      <summary>Mapas de canciones</summary>
+      <div class="row">
+        <button id="open-maps">Editor de mapas</button>
+        <button id="delete-maps">Borrar todos los mapas</button>
+      </div>
+    </details>
     <h2>Desarrollo</h2>
     <details>
       <summary>Lab y calibración</summary>
@@ -100,6 +107,38 @@
       <summary>Clave de YouTube</summary>
       <input id="api-key" type="password" placeholder="Clave de API" autocomplete="off">
     </details>
+  </main>
+
+  <main id="screen-maps" class="screen" hidden>
+    <button id="maps-back" class="bare back" aria-label="Volver" data-icon="keyboard_arrow_left"></button>
+    <h1>Mapas</h1>
+    <p id="map-empty" class="empty">Todavía no hay mapas. Juega una canción completa para crear uno.</p>
+    <div id="map-list"></div>
+  </main>
+
+  <main id="screen-editor" class="screen" hidden>
+    <button id="editor-back" class="bare back" aria-label="Volver" data-icon="keyboard_arrow_left"></button>
+    <h2 id="editor-title" class="one-line">Canción</h2>
+    <div id="editor-player" class="player"></div>
+    <div class="transport">
+      <button id="editor-play" class="round" aria-label="Reproducir"></button>
+      <span id="editor-time">0:00.0</span>
+      <button id="map-save">Guardar</button>
+    </div>
+    <div class="editor">
+      <ol class="lanes-labels" aria-hidden="true"><li>1</li><li>2</li><li>3</li><li>4</li><li>5</li><li>6</li></ol>
+      <div class="timeline-frame">
+        <div id="timeline"><div id="track"></div></div>
+        <div class="playhead"></div>
+      </div>
+    </div>
+    <div class="row note-actions">
+      <button id="note-earlier" aria-label="Adelantar beat" data-icon="keyboard_arrow_left"></button>
+      <button id="note-delete">Eliminar beat</button>
+      <button id="note-later" aria-label="Atrasar beat" data-icon="keyboard_arrow_right"></button>
+    </div>
+    <p id="editor-message" class="notice" role="status"></p>
+    <p class="hint">Toca una línea para agregar un beat. Toca un beat para elegirlo o arrástralo para moverlo.</p>
   </main>
 
   <button id="now-playing" class="now-playing" aria-label="Volver a la canción en curso" hidden>

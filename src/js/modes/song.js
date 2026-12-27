@@ -1,10 +1,12 @@
 // Decide de dónde salen los beats: del mapa guardado o de escuchar en vivo.
 // Mientras se escucha un video, va anotando los beats para crear su mapa.
-import { buildGrid, createMapTempo, createVideoClock, loadMap, saveMap } from '../core/beat-map.js';
+import { buildGrid, createMapTempo, createVideoClock, isEdited, loadMap, saveMap } from '../core/beat-map.js';
+import { createChart } from '../core/chart.js';
 
 export function createSong({ player, liveTempo }) {
   const clock = createVideoClock();
   let active = liveTempo;
+  let chart = null; // solo con un mapa editado
   let recording = null; // { id, beats, reached }
   let ticker = null;
 
@@ -25,11 +27,13 @@ export function createSong({ player, liveTempo }) {
       nextBeat: from => active.nextBeat(from),
     },
     hasMap: () => Boolean(loadMap(player.id())),
+    chart: () => chart,
     start() {
       const id = player.id();
-      const grid = id && loadMap(id);
-      active = grid ? createMapTempo(grid, clock) : liveTempo;
-      recording = id && !grid ? { id, beats: [], reached: 0 } : null;
+      const map = id && loadMap(id);
+      chart = isEdited(map) ? createChart(map.notes, clock) : null;
+      active = map && !chart ? createMapTempo(map, clock) : liveTempo;
+      recording = id && !map ? { id, beats: [], reached: 0 } : null;
       clock.update(0, null);
       if (id) {
         player.restart();

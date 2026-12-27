@@ -83,13 +83,30 @@ export function createMapTempo(grid, clock) {
 }
 
 export function loadMap(id) {
-  try { return JSON.parse(localStorage.getItem(KEY + id)); }
-  catch { return null; }
+  try {
+    const data = JSON.parse(localStorage.getItem(KEY + id));
+    return data && !Array.isArray(data) ? readNotes(data) : data;
+  } catch { return null; }
 }
 
 export function saveMap(id, grid) {
   try { localStorage.setItem(KEY + id, JSON.stringify(grid)); return true; }
   catch { return false; }
+}
+
+// Un mapa automático es una lista de tiempos; uno editado trae además las zonas
+export const isEdited = map => Boolean(map) && !Array.isArray(map);
+
+const readNotes = data => ({ notes: data.notes.map(([t, zone]) => ({ t, zone })) });
+
+export function saveChart(id, notes) {
+  const sorted = [...notes].sort((a, b) => a.t - b.t).map(n => [Math.round(n.t), n.zone]);
+  return saveMap(id, { notes: sorted });
+}
+
+export function listMaps() {
+  try { return Object.keys(localStorage).filter(k => k.startsWith(KEY)).map(k => k.slice(KEY.length)); }
+  catch { return []; }
 }
 
 export function deleteMap(id) {

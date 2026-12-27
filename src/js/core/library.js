@@ -12,7 +12,9 @@ function change(update) {
   const data = load();
   update(data);
   // Solo se guardan los datos de las canciones que siguen en alguna lista
-  const used = new Set([...data.recents, ...data.favorites]);
+  // Las canciones con mapa también se conservan, para el editor
+  const used = new Set([...data.recents, ...data.favorites,
+    ...Object.keys(data.songs).filter(id => getSetting('map.' + id))]);
   data.songs = Object.fromEntries(Object.entries(data.songs).filter(([id]) => used.has(id)));
   setSetting('library', JSON.stringify(data));
 }

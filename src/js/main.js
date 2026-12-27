@@ -6,8 +6,11 @@ import { BluetoothTransport } from './device/bluetooth.js';
 import { Heatmai } from './device/heatmai.js';
 import { NativeTransport } from './device/native-bluetooth.js';
 import { SharedLink } from './native/shared-link.js';
+import { deleteMap, listMaps } from './core/beat-map.js';
 import { createConnection } from './screens/connection.js';
 import { renderHome } from './screens/home.js';
+import { createEditor } from './screens/editor.js';
+import { createMaps } from './screens/maps.js';
 import { createPlayScreen } from './screens/play.js';
 import { createSearch } from './screens/search.js';
 import { createSettings } from './screens/settings.js';
@@ -44,21 +47,41 @@ settings = createSettings({
   onDeviceUse: () => { play.finish(); settings?.cancel(); },
 });
 
+const editor = createEditor({ log });
+const maps = createMaps({
+  onEdit(id) {
+    play.stop();
+    if (router.show('editor')) editor.open(id);
+  },
+});
+
 const router = createRouter({
+  canLeave: name => name !== 'editor' || editor.canLeave(),
+  onLeave: name => { if (name === 'editor') editor.leave(); },
   onEnter(name) {
     if (name === 'home') renderHome(openSong);
+    if (name === 'maps') maps.render();
     play.refresh();
   },
 });
 
 function openSong(song) {
-  router.show('player');
-  play.open(song);
+  if (router.show('player')) play.open(song);
 }
 
 createSearch({ onPick: openSong });
 $('back').onclick = () => router.back();
 $('now-playing').onclick = () => router.show('player');
+$('maps-back').onclick = $('editor-back').onclick = () => router.back();
+$('open-maps').onclick = () => router.show('maps');
+$('delete-maps').onclick = () => {
+  const count = listMaps().length;
+  if (!count) return alert('No hay mapas guardados');
+  if (!confirm(`¿Borrar los ${count} mapas guardados? No se puede deshacer.`)) return;
+  play.finish();
+  listMaps().forEach(deleteMap);
+  play.refresh();
+};
 
 machine.on('log', log);
 machine.on('report', report => play.report(report));

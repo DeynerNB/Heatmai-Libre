@@ -1,5 +1,5 @@
 // Pantalla del player: el video y el juego van sincronizados
-import { deleteMap, loadMap } from '../core/beat-map.js';
+import { deleteMap, isEdited, loadMap } from '../core/beat-map.js';
 import { loadTravelTimes } from '../core/calibration.js';
 import { describeSong, getSong, isFavorite, openSong, toggleFavorite } from '../core/library.js';
 import { createScore, getRecord } from '../core/score.js';
@@ -23,7 +23,7 @@ export function createPlayScreen({ machine, source, send, log, isConnected }) {
   const offset = () => Number($('offset').value);
   const travel = () => loadTravelTimes()[LEVELS[$('level').value].duration];
 
-  const player = createPlayer({ onState, onInfo, log });
+  const player = createPlayer({ element: $('player'), onState, onInfo, log });
   const song = createSong({ player, liveTempo: source?.tempo });
   const music = createMusicMode({
     light: (zone, duration) => send(machine.lightZone(zone, duration)),
@@ -58,7 +58,8 @@ export function createPlayScreen({ machine, source, send, log, isConnected }) {
     $('play').disabled = game === 'starting';
     $('level').disabled = game !== 'idle';
     const saved = videoId && loadMap(videoId);
-    $('map-status').textContent = saved ? 'Mapa guardado' : 'Sin mapa: juega la canción completa';
+    $('map-status').textContent = !saved ? 'Sin mapa: juega la canción completa'
+      : isEdited(saved) ? 'Mapa editado' : 'Mapa guardado';
     $('map-delete').hidden = !saved;
   }
 
@@ -84,7 +85,7 @@ export function createPlayScreen({ machine, source, send, log, isConnected }) {
     score = createScore(videoId);
     song.start(); // el video empieza desde el principio
     const level = LEVELS[$('level').value];
-    music.start({ level, travelMs: travel(), lead: travel() + offset() });
+    music.start({ level, travelMs: travel(), lead: travel() + offset(), chart: song.chart() });
     keepAwake(true);
     render();
   }
@@ -156,6 +157,11 @@ export function createPlayScreen({ machine, source, send, log, isConnected }) {
     // Al salir de la pantalla la canción y la partida siguen
     refresh: render,
     finish,
+    // Para cuando otra pantalla necesita el audio o la máquina
+    stop() {
+      finish();
+      player.pause();
+    },
     beat: now => song.beat(now),
     report: report => music.report(report),
   };

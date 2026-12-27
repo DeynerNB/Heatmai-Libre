@@ -1,6 +1,4 @@
 // Reproductor de YouTube dentro de la app (IFrame Player API)
-import { $ } from './dom.js';
-
 let api = null;
 
 function loadApi() {
@@ -17,7 +15,7 @@ function loadApi() {
 // Estados del IFrame API que le importan al juego
 const STATES = { 0: 'ended', 1: 'playing', 2: 'paused' };
 
-export function createPlayer({ onState, onInfo, log }) {
+export function createPlayer({ element, onState, onInfo, log }) {
   let ready = null; // promesa del reproductor ya listo
   let player = null;
   let current = null; // video cargado
@@ -35,7 +33,7 @@ export function createPlayer({ onState, onInfo, log }) {
     frame.referrerPolicy = 'strict-origin-when-cross-origin';
     frame.allow = 'autoplay; encrypted-media; picture-in-picture';
     frame.src = `https://www.youtube.com/embed/${id}?enablejsapi=1&playsinline=1&rel=0&origin=${encodeURIComponent(location.origin)}`;
-    $('player').replaceChildren(frame);
+    element.replaceChildren(frame);
     return new Promise(resolve => {
       const created = new YT.Player(frame, {
         events: {
@@ -70,6 +68,14 @@ export function createPlayer({ onState, onInfo, log }) {
     duration: () => player?.getDuration() ?? 0,
     pause() { if (player?.getPlayerState() === 1) player.pauseVideo(); },
     resume() { player?.playVideo(); },
+    // Posición actual, también en pausa
+    time: () => player?.getCurrentTime?.() ?? 0,
+    // En un video sin empezar, seekTo lo pondría a sonar
+    seek(seconds) { if ([1, 2].includes(player?.getPlayerState())) player.seekTo(seconds, true); },
+    playFrom(seconds) {
+      player?.seekTo(seconds, true);
+      player?.playVideo();
+    },
     restart() {
       player?.seekTo(0, true);
       player?.playVideo();

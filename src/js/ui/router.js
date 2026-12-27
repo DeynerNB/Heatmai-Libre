@@ -1,12 +1,14 @@
 // Cambia de pantalla y recuerda de dónde se vino, para el botón atrás
 const screen = name => document.getElementById(`screen-${name}`);
 
-export function createRouter({ onEnter }) {
+export function createRouter({ canLeave, onLeave, onEnter }) {
   let current = 'home';
   const history = [];
 
   function show(name, { remember = true } = {}) {
-    if (name === current) return;
+    if (name === current) return true;
+    if (!canLeave(current)) return false;
+    onLeave(current);
     if (remember) history.push(current);
     screen(current).hidden = true;
     screen(name).hidden = false;
@@ -14,6 +16,7 @@ export function createRouter({ onEnter }) {
     mark();
     window.scrollTo(0, 0);
     onEnter(name);
+    return true;
   }
 
   // Marca en la barra la pantalla en la que se está
@@ -32,9 +35,9 @@ export function createRouter({ onEnter }) {
     show,
     // false si ya no hay a dónde volver
     back() {
-      const previous = history.pop();
+      const previous = history.at(-1);
       if (!previous) return false;
-      show(previous, { remember: false });
+      if (show(previous, { remember: false })) history.pop();
       return true;
     },
   };

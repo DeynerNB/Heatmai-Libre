@@ -34,7 +34,7 @@
 #results-end { height: .0625rem; }
 
 /* Player */
-#back { margin-left: -.5rem; }
+#back, .back { margin-left: -.5rem; }
 .song-head { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
 .song-head h1 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 1.375rem; }
 .player { aspect-ratio: 16 / 9; background: var(--secondary); border-radius: .5rem; overflow: hidden; }
@@ -68,3 +68,33 @@ body.has-mini .screen { padding-bottom: calc(var(--tabs) + var(--safe-bottom) + 
 
 /* El player sigue cargado fuera de la vista para que el video no se detenga */
 #screen-player[hidden] { display: block !important; position: fixed; top: 0; left: 0; width: 100%; translate: -200vw 0; }
+
+/* Lista de mapas */
+.map-row { display: flex; align-items: center; gap: .5rem; margin-bottom: .75rem; }
+.map-open { flex: 1; min-width: 0; display: flex; align-items: center; gap: .75rem; padding: .5rem; text-align: left; }
+.map-open img { width: 3.5rem; aspect-ratio: 1; object-fit: cover; border-radius: .25rem; }
+.map-open small { display: block; color: var(--muted); margin-top: .25rem; }
+
+/* Editor */
+.one-line { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin: .25rem 0 .75rem; }
+.transport { display: flex; align-items: center; gap: .75rem; margin: .75rem 0; }
+.transport span { flex: 1; font-size: var(--subtitle); font-variant-numeric: tabular-nums; }
+.editor { display: flex; }
+.lanes-labels { list-style: none; margin: 0; padding: 0; width: 1.25rem; color: var(--muted); }
+.lanes-labels li { height: 2.25rem; display: flex; align-items: center; }
+.timeline-frame { flex: 1; min-width: 0; position: relative; }
+#timeline { overflow-x: auto; overflow-y: hidden; scrollbar-width: none; background: var(--bg-top); border-radius: .5rem; }
+#track {
+  position: relative; height: 13.5rem;
+  /* una línea por zona */
+  background: repeating-linear-gradient(to bottom, transparent 0 calc(1.125rem - .5px), var(--secondary) 0 calc(1.125rem + .5px), transparent 0 2.25rem);
+}
+.note {
+  position: absolute; width: 1.125rem; height: 1.125rem; min-height: 0; padding: 0; border-radius: 50%;
+  translate: -50% -50%; background: var(--tertiary); touch-action: none;
+}
+.note::before { content: ''; position: absolute; inset: -.5rem -.125rem; } /* área para el dedo */
+.note.selected { background: #5fd38d; outline: .125rem solid #fff; }
+.playhead { position: absolute; top: 0; bottom: 0; left: 50%; width: .125rem; margin-left: -.0625rem; background: #e5637a; pointer-events: none; }
+.note-actions { justify-content: center; }
+.hint { color: var(--muted); }

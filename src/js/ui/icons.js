@@ -5,13 +5,14 @@ import home from '@material-design-icons/svg/outlined/home.svg';
 import arrowDown from '@material-design-icons/svg/outlined/keyboard_arrow_down.svg';
 import arrowLeft from '@material-design-icons/svg/outlined/keyboard_arrow_left.svg';
 import arrowRight from '@material-design-icons/svg/outlined/keyboard_arrow_right.svg';
+import pause from '@material-design-icons/svg/outlined/pause.svg';
 import playArrow from '@material-design-icons/svg/outlined/play_arrow.svg';
 import search from '@material-design-icons/svg/outlined/search.svg';
 import settings from '@material-design-icons/svg/outlined/settings.svg';
 import stop from '@material-design-icons/svg/outlined/stop.svg';
 
 const ICONS = {
-  favorite, favorite_border: favoriteBorder, home, search, settings, stop, play_arrow: playArrow,
+  favorite, favorite_border: favoriteBorder, home, pause, search, settings, stop, play_arrow: playArrow,
   keyboard_arrow_down: arrowDown, keyboard_arrow_left: arrowLeft, keyboard_arrow_right: arrowRight,
 };
 
