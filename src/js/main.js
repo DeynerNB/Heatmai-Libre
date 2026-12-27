@@ -13,6 +13,7 @@ import { $ } from './ui/dom.js';
 import { createLab } from './ui/lab.js';
 import { createLog } from './ui/log.js';
 import { createMusicSource } from './ui/music-source.js';
+import { createPlayer } from './ui/player.js';
 import { createRing } from './ui/ring.js';
 import { showSummary } from './ui/summary.js';
 
@@ -26,6 +27,7 @@ let playing = false;
 let score = null; // puntuación de la partida actual
 let source = null; // solo en Android
 let music = null;
+let player = null;
 
 const send = promise => promise.catch(error => log('Error: ' + error.message));
 const offset = () => Number($('offset').value);
@@ -80,6 +82,7 @@ async function play() {
   const level = LEVELS[$('level').value];
   score = createScore($('level').value);
   music.start({ level, travelMs: travel(), lead: travel() + offset() });
+  player.play(); // si hay un video cargado, arranca solo
   render();
 }
 
@@ -164,6 +167,7 @@ $('offset').oninput = () => {
 };
 
 if (native) {
+  player = createPlayer({ onEnded: finish, log });
   source = createMusicSource({ log, onStopped: finish });
   music = createMusicMode({
     light: (zone, duration) => send(machine.lightZone(zone, duration)),
