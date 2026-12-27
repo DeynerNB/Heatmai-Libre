@@ -23,9 +23,9 @@ svg { width: 1.5rem; height: 1.5rem; fill: currentColor; display: block; }
   height: calc(var(--tabs) + var(--safe-bottom)); padding-bottom: var(--safe-bottom); background: var(--secondary);
 }
 .tabs button:not(.round) { background: none; color: var(--tertiary); border-radius: 999px; }
-.tabs svg { width: 2rem; height: 2rem; }
+.tabs svg { width: 1.875rem; height: 1.875rem; }
 .tabs .round { width: 4.5rem; height: 4.5rem; translate: 0 -1.25rem; }
-.tabs .round svg { width: 2.25rem; height: 2.25rem; }
+.tabs .round svg { width: 2.125rem; height: 2.125rem; }
 .tabs button:not(.round)[aria-current] { background: rgb(255 231 255 / .1); }
 
 /* Reacción al tocar un icono */
