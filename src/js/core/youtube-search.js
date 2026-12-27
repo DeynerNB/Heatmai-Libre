@@ -24,3 +24,12 @@ export async function searchVideos(query, key, { pageToken, request = fetch } = 
   }));
   return { videos, next: body.nextPageToken ?? null };
 }
+
+// Títulos de videos ya conocidos (cuesta mucho menos que una búsqueda); máximo 50
+export async function fetchTitles(ids, key, { request = fetch } = {}) {
+  const params = new URLSearchParams({ part: 'snippet', id: ids.slice(0, 50).join(','), key });
+  const response = await request('https://www.googleapis.com/youtube/v3/videos?' + params);
+  if (!response.ok) return [];
+  const data = await response.json();
+  return (data.items ?? []).map(item => ({ id: item.id, title: item.snippet.title }));
+}

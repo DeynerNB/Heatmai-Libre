@@ -1,7 +1,7 @@
 // Editor: ajusta los beats de un mapa viendo y oyendo el video
 import { createVideoClock, isEdited, loadMap, saveChart } from '../core/beat-map.js';
 import { assignZones, conflict } from '../core/chart.js';
-import { getSong } from '../core/library.js';
+import { describeSong, getSong } from '../core/library.js';
 import { ask } from '../ui/dialog.js';
 import { $ } from '../ui/dom.js';
 import { setIcon } from '../ui/icons.js';
@@ -13,7 +13,7 @@ const format = s => `${Math.floor(s / 60)}:${(s % 60).toFixed(1).padStart(4, '0'
 
 export function createEditor({ log }) {
   const clock = createVideoClock();
-  const player = createPlayer({ element: $('editor-player'), onState, onInfo: () => {}, log });
+  const player = createPlayer({ element: $('editor-player'), onState, onInfo, log });
   const timeline = createTimeline({
     scroller: $('timeline'), track: $('track'), onAdd, onSelect, onMove, onScrub,
   });
@@ -71,6 +71,13 @@ export function createEditor({ log }) {
     if (playing) player.pause();
     clearTimeout(seeker);
     seeker = setTimeout(() => player.seek(seconds), 120);
+  }
+
+  // El video también dice cómo se llama
+  function onInfo(id, title) {
+    if (!title) return;
+    describeSong(id, title);
+    if (id === videoId) $('editor-title').textContent = title;
   }
 
   function onState(state) {

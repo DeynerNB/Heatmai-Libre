@@ -1,6 +1,8 @@
 // Lista de mapas guardados
 import { deleteMap, isEdited, listMaps, loadMap } from '../core/beat-map.js';
-import { getSong } from '../core/library.js';
+import { describeSong, getSong } from '../core/library.js';
+import { getSetting } from '../core/settings.js';
+import { fetchTitles } from '../core/youtube-search.js';
 import { thumbnail } from '../ui/cards.js';
 import { ask } from '../ui/dialog.js';
 import { $ } from '../ui/dom.js';
@@ -38,5 +40,22 @@ export function createMaps({ onEdit }) {
     $('map-empty').hidden = rows.length > 0;
   }
 
-  return { render };
+  // Mapas cuya canción quedó sin nombre guardado: se le pregunta a YouTube
+  async function completeTitles() {
+    const missing = listMaps().filter(id => !getSong(id).title);
+    const key = getSetting('apiKey');
+    if (!missing.length || !key) return;
+    try {
+      const found = await fetchTitles(missing, key);
+      found.forEach(song => describeSong(song.id, song.title));
+      if (found.length) render();
+    } catch { /* sin conexión: se queda "Canción" */ }
+  }
+
+  return {
+    render() {
+      render();
+      completeTitles();
+    },
+  };
 }
