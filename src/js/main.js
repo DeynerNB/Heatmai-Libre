@@ -45,8 +45,10 @@ settings = createSettings({
 });
 
 const router = createRouter({
-  onLeave: name => { if (name === 'player') play.leave(); },
-  onEnter: name => { if (name === 'home') renderHome(openSong); },
+  onEnter(name) {
+    if (name === 'home') renderHome(openSong);
+    play.refresh();
+  },
 });
 
 function openSong(song) {
@@ -56,6 +58,7 @@ function openSong(song) {
 
 createSearch({ onPick: openSong });
 $('back').onclick = () => router.back();
+$('now-playing').onclick = () => router.show('player');
 
 machine.on('log', log);
 machine.on('report', report => play.report(report));

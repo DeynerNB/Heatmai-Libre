@@ -8,6 +8,7 @@ import { keepAwake } from '../core/wake-lock.js';
 import { LEVELS } from '../modes/levels.js';
 import { createMusicMode } from '../modes/music.js';
 import { createSong } from '../modes/song.js';
+import { thumbnail } from '../ui/cards.js';
 import { $ } from '../ui/dom.js';
 import { setIcon } from '../ui/icons.js';
 import { createPlayer } from '../ui/player.js';
@@ -34,7 +35,19 @@ export function createPlayScreen({ machine, source, send, log, isConnected }) {
     },
   });
 
+  const away = () => $('screen-player').hidden;
+  // Hay algo que continuar: una partida (aunque esté en pausa) o el video sonando
+  const active = () => game !== 'idle' || videoState === 'playing';
+
+  function renderMini() {
+    const show = away() && active();
+    $('now-playing').hidden = !show;
+    document.body.classList.toggle('has-mini', show);
+    if (show) $('now-playing-image').src = thumbnail(videoId);
+  }
+
   function render() {
+    renderMini();
     $('song-title').textContent = (videoId && getSong(videoId).title) || 'Canción';
     setIcon($('favorite'), videoId && isFavorite(videoId) ? 'favorite' : 'favorite_border');
     $('score').textContent = score?.best ?? 0;
@@ -129,6 +142,8 @@ export function createPlayScreen({ machine, source, send, log, isConnected }) {
 
   return {
     open({ id, title }) {
+      // Volver a la canción en curso no la reinicia
+      if (id === videoId && active()) return render();
       finish();
       videoId = id;
       score = null;
@@ -138,10 +153,8 @@ export function createPlayScreen({ machine, source, send, log, isConnected }) {
       render();
       player.load(id);
     },
-    leave() {
-      finish();
-      player.pause();
-    },
+    // Al salir de la pantalla la canción y la partida siguen
+    refresh: render,
     finish,
     beat: now => song.beat(now),
     report: report => music.report(report),
