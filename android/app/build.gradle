@@ -22,6 +22,14 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    // Firma fija: GitHub Actions entrega la clave guardada como secreto
+    signingConfigs {
+        debug {
+            if (System.getenv('KEYSTORE_FILE')) {
+                storeFile file(System.getenv('KEYSTORE_FILE'))
+            }
+        }
+    }
     buildTypes {
         release {
             minifyEnabled true
