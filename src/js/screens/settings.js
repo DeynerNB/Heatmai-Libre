@@ -14,6 +14,7 @@ export function createSettings({ machine, log, onDeviceUse }) {
     element.onchange = () => setSetting(name, element.value.trim());
   };
   bind($('user-name'), 'name', '');
+  bind($('weight'), 'weight', 70);
   bind($('default-level'), 'level', 'easy');
   bind($('api-key'), 'apiKey', '');
   $('default-level').onchange = () => {

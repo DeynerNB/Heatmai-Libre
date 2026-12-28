@@ -14,8 +14,10 @@ import { createEditor } from './screens/editor.js';
 import { createMaps } from './screens/maps.js';
 import { createPlayScreen } from './screens/play.js';
 import { createSearch } from './screens/search.js';
+import { createSessionCard } from './screens/session.js';
 import { createSettings } from './screens/settings.js';
 import { $ } from './ui/dom.js';
+import { createCountdown } from './ui/countdown.js';
 import { ask, closeDialog, notify } from './ui/dialog.js';
 import { applyIcons } from './ui/icons.js';
 import { createLog } from './ui/log.js';
@@ -29,6 +31,8 @@ const send = promise => promise.catch(error => log('Error: ' + error.message));
 applyIcons();
 
 let play = null;
+let session = null;
+const countdown = createCountdown();
 const source = native
   ? createMusicSource({ log, onBeat: now => play.beat(now), onStopped: () => play.finish() })
   : null;
@@ -38,6 +42,7 @@ const connection = createConnection({
   machine,
   log,
   onLost() {
+    session.stopReflex();
     play.finish();
     settings.cancel();
   },
@@ -45,11 +50,14 @@ const connection = createConnection({
 play = createPlayScreen({
   machine, source, send, log, isConnected: connection.isConnected,
   onRepeat: () => router.show('player'),
+  countdown,
+  onGameStart: () => session.stopReflex(),
 });
+session = createSessionCard({ machine, send, play, countdown, isConnected: connection.isConnected });
 settings = createSettings({
   machine,
   log,
-  onDeviceUse: () => { play.finish(); settings?.cancel(); },
+  onDeviceUse: () => { session.stopReflex(); play.finish(); settings?.cancel(); },
 });
 
 const editor = createEditor({ log });
@@ -67,6 +75,7 @@ const router = createRouter({
     if (name === 'home') renderHome(openSong);
     if (name === 'maps') maps.render();
     play.refresh();
+    session.render();
   },
 });
 
@@ -80,6 +89,7 @@ $('mode-favorites').onclick = async () => {
   if (!ids.length) return notify('Todavía no tienes favoritos: toca el corazón de una canción');
   if (await router.show('player')) play.playQueue(ids);
 };
+$('mode-reflex').onclick = () => session.startReflex();
 $('back').onclick = () => router.back();
 $('now-playing').onclick = () => router.show('player');
 $('maps-back').onclick = $('editor-back').onclick = () => router.back();
@@ -104,7 +114,7 @@ if (native) {
   });
   // Botón atrás del teléfono
   App.addListener('backButton', () => {
-    if (closeDialog() || play.cancelCountdown()) return;
+    if (closeDialog() || countdown.cancel()) return;
     if (!router.back()) App.minimizeApp();
   });
 }

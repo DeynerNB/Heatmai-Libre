@@ -1,7 +1,7 @@
 // Cuenta 3, 2, 1 antes de que arranque la canción. Tocar la pantalla la cancela
 import { $ } from './dom.js';
 
-export function createCountdown({ onCancel }) {
+export function createCountdown() {
   let timer = null;
   let done = null;
 
@@ -15,7 +15,7 @@ export function createCountdown({ onCancel }) {
     return true;
   }
 
-  $('countdown').onclick = () => onCancel();
+  $('countdown').onclick = () => end(false);
 
   return {
     // Resuelve true al llegar a cero, false si se canceló

@@ -16,9 +16,23 @@
     <img class="logo" src="img/logo.svg" alt="Heat Libre">
     <h1 id="greeting">Bienvenido</h1>
     <button id="connection" class="connection"><i class="dot"></i><span id="status">Desconectado</span><b id="connection-action">Conectar</b></button>
-    <h2>Modos de juego</h2>
+    <section id="session" hidden>
+      <h2>Sesión actual</h2>
+      <div class="session">
+        <div>
+          <h2 id="session-mode">Modo</h2>
+          <p>Tiempo transcurrido: <span id="session-time">00:00</span></p>
+          <p id="session-songs-row">Canciones: <span id="session-songs">0</span></p>
+          <p>Calorías: <span id="session-calories">0</span></p>
+        </div>
+        <button id="session-pause" aria-label="Pausar sesión"></button>
+        <button id="session-stop" aria-label="Detener sesión" data-icon="stop_filled"></button>
+      </div>
+    </section>
+    <h2>Modos</h2>
     <div class="modes">
-      <button id="mode-favorites" class="mode"><span data-icon="favorite"></span>Favoritos</button>
+      <button id="mode-favorites" class="mode favorites"><span data-icon="favorite"></span>Favoritos</button>
+      <button id="mode-reflex" class="mode reflex"><span data-icon="bolt"></span>Reflejos</button>
     </div>
     <h2>Recientes</h2>
     <div id="recents" class="shelf"></div>
@@ -78,6 +92,10 @@
     <details>
       <summary>Nombre de usuario</summary>
       <input id="user-name" type="text" maxlength="30" autocomplete="off">
+    </details>
+    <details>
+      <summary>Peso (kg)</summary>
+      <input id="weight" type="number" inputmode="numeric" min="30" max="200">
     </details>
     <details>
       <summary>Dificultad por default</summary>

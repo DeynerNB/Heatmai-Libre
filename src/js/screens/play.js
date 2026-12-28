@@ -10,7 +10,6 @@ import { LEVELS } from '../modes/levels.js';
 import { createMusicMode } from '../modes/music.js';
 import { createSong } from '../modes/song.js';
 import { thumbnail } from '../ui/cards.js';
-import { createCountdown } from '../ui/countdown.js';
 import { notify } from '../ui/dialog.js';
 import { $ } from '../ui/dom.js';
 import { hitFeedback } from '../ui/feedback.js';
@@ -18,7 +17,7 @@ import { setIcon } from '../ui/icons.js';
 import { createPlayer } from '../ui/player.js';
 import { showSummary } from '../ui/summary.js';
 
-export function createPlayScreen({ machine, source, send, log, isConnected, onRepeat }) {
+export function createPlayScreen({ machine, source, send, log, isConnected, onRepeat, countdown, onGameStart }) {
   let videoId = null;
   let game = 'idle'; // 'idle' | 'starting' | 'running'
   let videoState = 'paused';
@@ -42,8 +41,6 @@ export function createPlayScreen({ machine, source, send, log, isConnected, onRe
       render();
     },
   });
-
-  const countdown = createCountdown({ onCancel: () => finish() });
 
   const away = () => $('screen-player').hidden;
   // Hay algo que continuar: una partida (aunque esté en pausa) o el video sonando
@@ -84,6 +81,7 @@ export function createPlayScreen({ machine, source, send, log, isConnected, onRe
     if (game !== 'idle' || !videoId || !player.id()) return;
     if (!source) return notify('El juego solo funciona en la app Android');
     if (!isConnected()) return notify('Conecta la máquina desde Inicio');
+    onGameStart();
     const mine = ++attempt;
     game = 'starting';
     $('notice').textContent = '';
@@ -93,7 +91,9 @@ export function createPlayScreen({ machine, source, send, log, isConnected, onRe
     const ready = song.hasMap() || await source.start();
     if (mine !== attempt) return;
     if (ready) {
-      if (!await countdown.run() || mine !== attempt) return;
+      const counted = await countdown.run();
+      if (mine !== attempt) return;
+      if (!counted) return finish(); // se canceló tocando la pantalla
       await send(machine.startLightMode());
       if (mine !== attempt) return;
     } else {
@@ -216,12 +216,14 @@ export function createPlayScreen({ machine, source, send, log, isConnected, onRe
     // Al salir de la pantalla la canción y la partida siguen
     refresh: render,
     finish,
-    // Botón atrás durante la cuenta: la cancela; false si no la había
-    cancelCountdown() {
-      if (!countdown.running()) return false;
-      finish();
-      return true;
-    },
+    // Para la sesión: qué se está jugando, y pausar o continuar
+    activity: () => ({
+      active: game === 'running' && videoState === 'playing',
+      mode: queue ? 'Favoritos' : 'Canción',
+      song: videoId,
+    }),
+    pause: () => player.pause(),
+    resume: () => (game === 'running' ? player.resume() : start()),
     // Para cuando otra pantalla necesita el audio o la máquina
     stop() {
       finish();

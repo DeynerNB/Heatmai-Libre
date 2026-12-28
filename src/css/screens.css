@@ -15,10 +15,27 @@
 .shelf .song { width: 4.75rem; flex: none; }
 .empty { color: var(--muted); margin: 0; }
 
-/* Modos de juego: un cuadro como el de puntaje */
-.modes { display: flex; gap: .875rem; }
-.mode { display: flex; flex-direction: column; align-items: center; gap: .25rem; background: #ad51a7; border-radius: .375rem; padding: .625rem; }
+/* Modos de juego */
+.modes { display: flex; gap: .75rem; }
+.mode {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .375rem;
+  width: 8.75rem; padding: .875rem .75rem; border-radius: .5rem; color: var(--bg); font-size: var(--subtitle);
+}
+.mode svg { width: 2rem; height: 2rem; display: block; }
+.mode.favorites { background: #ff76ad; }
+.mode.reflex { background: #ff4a56; }
 .mode:active { scale: .95; filter: brightness(.85); }
+
+/* Sesión actual */
+.session {
+  display: flex; align-items: flex-start; gap: .5rem; padding: .5rem;
+  background: #041a02; border: .0625rem solid #0c4207; border-radius: .5rem;
+}
+.session div { flex: 1; min-width: 0; }
+.session h2 { margin: 0 0 .25rem; }
+.session p { margin: .125rem 0; font-variant-numeric: tabular-nums; }
+.session button { width: 2.5rem; height: 2.5rem; min-height: 0; padding: .5rem; border-radius: 50%; background: #085c00; color: #041a02; }
+.session button svg { width: 100%; height: 100%; display: block; }
 
 /* Tarjetas de canción */
 .song { background: none; padding: 0; text-align: left; align-self: start; }
